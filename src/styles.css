@@ -150,3 +150,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .order-card .payment-instruction-actions .btn{flex:1;min-width:125px}
 .order-card>small{display:block;font-size:10px;color:#71818a}
 @media(max-width:430px){.order-card .payment-instruction-actions{flex-direction:column}.order-card .payment-instruction-actions .btn{width:100%}}
+
+/* Admin overview adapts cleanly to order and payment metrics */
+.admin-stats{grid-template-columns:repeat(auto-fit,minmax(118px,1fr));align-items:stretch}
+.admin-stats>div{min-width:0}
+.admin-stats b{overflow-wrap:anywhere}
+@media(max-width:430px){.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-stats>div:last-child:nth-child(odd){grid-column:1/-1}}
