@@ -9,7 +9,7 @@ const copy = {
     campus:'THE CAMPUS MARKETPLACE', hero:'Everything campus.\nAll in one place.', heroSub:'Discover student essentials, food, services and great finds from the DAUST community.',
     search:'Search products, food, books...', explore:'Explore the marketplace', categories:'Shop by category', featured:'Fresh finds for campus life',
     all:'All items', books:'Books & Study Supplies', electronics:'Electronics', clothing:'Clothing & Accessories', food:'Food & Drinks', services:'Services', other:'Other',
-    signIn:'Sign in', signUp:'Create account', signOut:'Sign out', email:'Email address', password:'Password', fullName:'Full name', phone:'Phone number',
+    signIn:'Sign in', signUp:'Create account', signOut:'Sign out', email:'Email address', password:'Password', fullName:'Full name', phone:'Phone number (required)',
     join:'Join the campus marketplace', welcome:'Welcome back', create:'Create your free account to get started.',
     noProducts:'No products yet', noProductsSub:'Be the first to list something for the DAUST community.',
     vendor:'Become a seller', vendorSub:'Have something to sell? Open your campus shop.', apply:'Apply to become a vendor', storeName:'Store name',
@@ -21,13 +21,13 @@ const copy = {
     authRequired:'Please sign in first.', success:'Your request was sent successfully.', close:'Close', viewShop:'Browse products', campusOnly:'Made for the DAUST community',
     productPending:'Your product was submitted and is waiting for review.', vendorPending:'Your seller application is waiting for admin approval.',
     noVendor:'You do not have a seller account yet.', status:'Status', myProducts:'My products', menu:'Menu', language:'Language', emptySearch:'No matches. Try another search.',
-    authHint:'If email confirmation is enabled, check your inbox before signing in.', invalidEmail:'Enter a valid email address, for example name@gmail.com.', authNetwork:'Unable to reach the sign-in service. Check your connection and try again.', loginTab:'Sign in', registerTab:'Create account', adminPanel:'Admin review', reviewQueue:'Review submissions', pendingVendors:'Seller applications', pendingProducts:'Products awaiting review', approve:'Approve', reject:'Reject', noPending:'Nothing is waiting for review.', vendorApproved:'Seller approved.', productPublished:'Product published.', actionFailed:'Could not complete that action.'
+    authHint:'If email confirmation is enabled, check your inbox before signing in.', phoneDuplicate:'This phone number is already linked to an account. Please use another number.', invalidPhone:'Enter a valid phone number with country code, or a valid Senegal number.', passwordRule:'Use at least 8 characters. Letters, numbers and symbols are allowed.', emailLimit:'Too many confirmation emails were requested. Please wait before trying again.', invalidEmail:'Enter a valid email address, for example name@gmail.com.', authNetwork:'Unable to reach the sign-in service. Check your connection and try again.', loginTab:'Sign in', registerTab:'Create account', adminPanel:'Admin review', reviewQueue:'Review submissions', pendingVendors:'Seller applications', pendingProducts:'Products awaiting review', approve:'Approve', reject:'Reject', noPending:'Nothing is waiting for review.', vendorApproved:'Seller approved.', productPublished:'Product published.', actionFailed:'Could not complete that action.'
   },
   fr: {
     campus:'LA MARKETPLACE DU CAMPUS', hero:'Tout le campus.\nAu même endroit.', heroSub:'Découvrez fournitures, repas, services et bonnes affaires proposés par la communauté DAUST.',
     search:'Rechercher produits, repas, livres...', explore:'Explorer la marketplace', categories:'Acheter par catégorie', featured:'Les nouveautés du campus',
     all:'Tout', books:'Livres et fournitures', electronics:'Électronique', clothing:'Vêtements et accessoires', food:'Repas et boissons', services:'Services', other:'Autres',
-    signIn:'Connexion', signUp:'Créer un compte', signOut:'Déconnexion', email:'Adresse e-mail', password:'Mot de passe', fullName:'Nom complet', phone:'Téléphone',
+    signIn:'Connexion', signUp:'Créer un compte', signOut:'Déconnexion', email:'Adresse e-mail', password:'Mot de passe', fullName:'Nom complet', phone:'Téléphone (obligatoire)',
     join:'Rejoignez la marketplace', welcome:'Bon retour', create:'Créez votre compte gratuit pour commencer.',
     noProducts:'Aucun produit pour le moment', noProductsSub:'Soyez le premier à proposer un article à la communauté DAUST.',
     vendor:'Devenir vendeur', vendorSub:'Vous avez quelque chose à vendre ? Ouvrez votre boutique sur le campus.', apply:'Demander un compte vendeur', storeName:'Nom de la boutique',
@@ -39,7 +39,7 @@ const copy = {
     authRequired:'Veuillez d’abord vous connecter.', success:'Votre demande a été envoyée.', close:'Fermer', viewShop:'Voir les produits', campusOnly:'Pensé pour la communauté DAUST',
     productPending:'Votre produit a été envoyé et attend une validation.', vendorPending:'Votre demande vendeur attend la validation de l’administration.',
     noVendor:'Vous n’avez pas encore de compte vendeur.', status:'Statut', myProducts:'Mes produits', menu:'Menu', language:'Langue', emptySearch:'Aucun résultat. Essayez une autre recherche.',
-    authHint:'Si la confirmation par e-mail est activée, vérifiez votre boîte de réception.', invalidEmail:'Saisissez une adresse e-mail valide, par exemple nom@gmail.com.', authNetwork:'Impossible de joindre le service de connexion. Vérifiez votre connexion et réessayez.', loginTab:'Connexion', registerTab:'Créer un compte', adminPanel:'Validation admin', reviewQueue:'Demandes à examiner', pendingVendors:'Demandes vendeurs', pendingProducts:'Produits à valider', approve:'Approuver', reject:'Refuser', noPending:'Aucune demande en attente.', vendorApproved:'Vendeur approuvé.', productPublished:'Produit publié.', actionFailed:'Impossible de terminer cette action.'
+    authHint:'Si la confirmation par e-mail est activée, vérifiez votre boîte de réception.', phoneDuplicate:'Ce numéro est déjà associé à un compte. Veuillez utiliser un autre numéro.', invalidPhone:'Saisissez un numéro valide avec indicatif, ou un numéro sénégalais valide.', passwordRule:'Utilisez au moins 8 caractères. Lettres, chiffres et symboles sont acceptés.', emailLimit:'Trop de courriels de confirmation ont été demandés. Veuillez patienter avant de réessayer.', invalidEmail:'Saisissez une adresse e-mail valide, par exemple nom@gmail.com.', authNetwork:'Impossible de joindre le service de connexion. Vérifiez votre connexion et réessayez.', loginTab:'Connexion', registerTab:'Créer un compte', adminPanel:'Validation admin', reviewQueue:'Demandes à examiner', pendingVendors:'Demandes vendeurs', pendingProducts:'Produits à valider', approve:'Approuver', reject:'Refuser', noPending:'Aucune demande en attente.', vendorApproved:'Vendeur approuvé.', productPublished:'Produit publié.', actionFailed:'Impossible de terminer cette action.'
   }
 }
 
@@ -147,19 +147,25 @@ function App() {
     const form = new FormData(e.currentTarget)
     const email = String(form.get('email') || '').trim().toLowerCase()
     const password = String(form.get('password') || '')
+    const phone = authMode === 'register' ? normalizePhone(form.get('phone')) : ''
+    if (authMode === 'register' && !isValidPhone(phone)) { notify(t.invalidPhone); return }
+    if (authMode === 'register' && password.length < 8) { notify(t.passwordRule); return }
     if (!isValidEmail(email)) { notify(t.invalidEmail); return }
     setBusy(true)
     try {
       let result
       if (authMode === 'register') {
-        result = await supabase.auth.signUp({email,password,options:{data:{full_name:String(form.get('full_name') || '').trim(),phone:String(form.get('phone') || '').trim()}}})
+        result = await supabase.auth.signUp({email,password,options:{data:{full_name:String(form.get('full_name') || '').trim(),phone}}})
         if (!result.error && !result.data.session) notify(t.authHint)
       } else {
         result = await supabase.auth.signInWithPassword({email,password})
       }
       if (result.error) {
         const code = result.error.code || ''
-        if (code === 'email_not_confirmed') notify(t.authHint)
+        const message = String(result.error.message || '').toLowerCase()
+        if (code === '23505' || message.includes('duplicate key') || message.includes('unique constraint')) notify(t.phoneDuplicate)
+        else if (code === 'over_email_send_rate_limit' || message.includes('email rate limit exceeded')) notify(t.emailLimit)
+        else if (code === 'email_not_confirmed') notify(t.authHint)
         else if (code === 'invalid_credentials') notify(lang === 'fr' ? 'Adresse e-mail ou mot de passe incorrect.' : 'Email or password is incorrect.')
         else notify(result.error.message || t.error)
         return
@@ -263,7 +269,7 @@ function App() {
     {notice&&<div className="toast" role="status">{notice}</div>}
     {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><section className="modal">
       <button className="modal-close" onClick={()=>setModal('')} aria-label={t.close}><X size={20}/></button>
-      {modal==='auth'&&<><div className="modal-mark">DS</div><div className="section-kicker">{t.campus}</div><h2>{authMode==='login'?t.welcome:t.join}</h2><p className="modal-sub">{authMode==='login'?t.signIn:t.create}</p><div className="auth-tabs"><button className={authMode==='login'?'tab-active':''} onClick={()=>setAuthMode('login')}>{t.loginTab}</button><button className={authMode==='register'?'tab-active':''} onClick={()=>setAuthMode('register')}>{t.registerTab}</button></div><form onSubmit={submitAuth} className="form-stack">{authMode==='register'&&<><label>{t.fullName}<input name="full_name" required minLength="2"/></label><label>{t.phone}<input name="phone" type="tel"/></label></>}<label>{t.email}<input name="email" type="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck="false" placeholder="name@gmail.com"/></label><label>{t.password}<input name="password" type="password" required minLength="6" autoComplete={authMode==='login'?'current-password':'new-password'}/></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':authMode==='login'?t.signIn:t.signUp}<ArrowRight size={16}/></button></form><p className="fine-print">{t.authHint}</p></>}
+      {modal==='auth'&&<><div className="modal-mark">DS</div><div className="section-kicker">{t.campus}</div><h2>{authMode==='login'?t.welcome:t.join}</h2><p className="modal-sub">{authMode==='login'?t.signIn:t.create}</p><div className="auth-tabs"><button className={authMode==='login'?'tab-active':''} onClick={()=>setAuthMode('login')}>{t.loginTab}</button><button className={authMode==='register'?'tab-active':''} onClick={()=>setAuthMode('register')}>{t.registerTab}</button></div><form onSubmit={submitAuth} className="form-stack">{authMode==='register'&&<><label>{t.fullName}<input name="full_name" required minLength="2"/></label><label>{t.phone}<input name="phone" type="tel" required autoComplete="tel" inputMode="tel" placeholder="+221 77 123 45 67"/></label></>}<label>{t.email}<input name="email" type="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck="false" placeholder="name@gmail.com"/></label><label>{t.password}<input name="password" type="password" required minLength="8" autoComplete={authMode==='login'?'current-password':'new-password'}/></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':authMode==='login'?t.signIn:t.signUp}<ArrowRight size={16}/></button></form><p className="fine-print">{authMode==='register'?t.passwordRule:t.authHint}</p></>}
 
       {modal==='vendor'&&<><div className="modal-mark"><Store/></div><div className="section-kicker">SELL ON CAMPUS</div><h2>{t.vendor}</h2><p className="modal-sub">{t.vendorSub}</p>{vendor?<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={17}/>{t.addProduct}</button>}<button className="btn btn-outline btn-full" onClick={()=>setModal('account')}>{t.dashboard}</button></div>:<form onSubmit={submitVendor} className="form-stack"><label>{t.storeName}<input name="store_name" required/></label><label>{t.vendorType}<select name="vendor_type"><option value="student_vendor">{t.studentVendor}</option><option value="cafeteria">{t.cafeteria}</option></select></label><label>{t.description}<textarea name="description" rows="3"/></label><label>{t.phone}<input name="contact_phone" type="tel"/></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':t.apply}<ArrowRight size={16}/></button></form>}</>}
 
