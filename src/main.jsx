@@ -21,7 +21,7 @@ const copy = {
     authRequired:'Please sign in first.', success:'Your request was sent successfully.', close:'Close', viewShop:'Browse products', campusOnly:'Made for the DAUST community',
     productPending:'Your product was submitted and is waiting for review.', vendorPending:'Your seller application is waiting for admin approval.',
     noVendor:'You do not have a seller account yet.', status:'Status', myProducts:'My products', menu:'Menu', language:'Language', emptySearch:'No matches. Try another search.',
-    authHint:'If email confirmation is enabled, check your inbox before signing in.', loginTab:'Sign in', registerTab:'Create account'
+    authHint:'If email confirmation is enabled, check your inbox before signing in.', loginTab:'Sign in', registerTab:'Create account', adminPanel:'Admin review', reviewQueue:'Review submissions', pendingVendors:'Seller applications', pendingProducts:'Products awaiting review', approve:'Approve', reject:'Reject', noPending:'Nothing is waiting for review.', vendorApproved:'Seller approved.', productPublished:'Product published.', actionFailed:'Could not complete that action.'
   },
   fr: {
     campus:'LA MARKETPLACE DU CAMPUS', hero:'Tout le campus.\nAu même endroit.', heroSub:'Découvrez fournitures, repas, services et bonnes affaires proposés par la communauté DAUST.',
@@ -39,7 +39,7 @@ const copy = {
     authRequired:'Veuillez d’abord vous connecter.', success:'Votre demande a été envoyée.', close:'Fermer', viewShop:'Voir les produits', campusOnly:'Pensé pour la communauté DAUST',
     productPending:'Votre produit a été envoyé et attend une validation.', vendorPending:'Votre demande vendeur attend la validation de l’administration.',
     noVendor:'Vous n’avez pas encore de compte vendeur.', status:'Statut', myProducts:'Mes produits', menu:'Menu', language:'Langue', emptySearch:'Aucun résultat. Essayez une autre recherche.',
-    authHint:'Si la confirmation par e-mail est activée, vérifiez votre boîte de réception.', loginTab:'Connexion', registerTab:'Créer un compte'
+    authHint:'Si la confirmation par e-mail est activée, vérifiez votre boîte de réception.', loginTab:'Connexion', registerTab:'Créer un compte', adminPanel:'Validation admin', reviewQueue:'Demandes à examiner', pendingVendors:'Demandes vendeurs', pendingProducts:'Produits à valider', approve:'Approuver', reject:'Refuser', noPending:'Aucune demande en attente.', vendorApproved:'Vendeur approuvé.', productPublished:'Produit publié.', actionFailed:'Impossible de terminer cette action.'
   }
 }
 
@@ -66,6 +66,9 @@ function App() {
   const [notice,setNotice] = useState('')
   const [busy,setBusy] = useState(false)
   const [mobileMenu,setMobileMenu] = useState(false)
+  const [adminVendors,setAdminVendors] = useState([])
+  const [adminProducts,setAdminProducts] = useState([])
+  const isAdmin = session?.user?.app_metadata?.role === 'admin'
 
   const refreshMarketplace = async () => {
     const [{data: cats},{data: items}] = await Promise.all([
@@ -77,6 +80,15 @@ function App() {
     setLoading(false)
   }
 
+  const refreshAdminQueue = async () => {
+    const [{data: pendingVendors},{data: pendingProducts}] = await Promise.all([
+      supabase.from('vendors').select('*').eq('status','pending').order('created_at',{ascending:true}),
+      supabase.from('products').select('*, vendors(store_name)').eq('status','pending_review').order('created_at',{ascending:true})
+    ])
+    setAdminVendors(pendingVendors || [])
+    setAdminProducts(pendingProducts || [])
+  }
+
   const refreshAccount = async current => {
     if (!current) { setProfile(null); setVendor(null); setMyProducts([]); setFavorites([]); return }
     const [{data:p},{data:v},{data:mine},{data:favs}] = await Promise.all([
@@ -86,6 +98,8 @@ function App() {
       supabase.from('favorites').select('product_id').eq('user_id',current.user.id)
     ])
     setProfile(p || null); setVendor(v || null); setMyProducts(mine || []); setFavorites((favs || []).map(x=>x.product_id))
+    if (current.user.app_metadata?.role === 'admin') await refreshAdminQueue()
+    else { setAdminVendors([]); setAdminProducts([]) }
   }
 
   useEffect(() => {
@@ -160,6 +174,21 @@ function App() {
     if (error) notify(error.message); else { notify(t.productPending); setModal(''); await refreshAccount(session) }
   }
 
+  const reviewVendor = async (id,status) => {
+    setBusy(true)
+    const {error} = await supabase.from('vendors').update({status}).eq('id',id)
+    setBusy(false)
+    if (error) notify(error.message || t.actionFailed)
+    else { notify(status==='approved'?t.vendorApproved:t.success); await refreshAdminQueue(); await refreshMarketplace(); if(session) await refreshAccount(session) }
+  }
+  const reviewProduct = async (id,status) => {
+    setBusy(true)
+    const {error} = await supabase.from('products').update({status}).eq('id',id)
+    setBusy(false)
+    if (error) notify(error.message || t.actionFailed)
+    else { notify(status==='published'?t.productPublished:t.success); await refreshAdminQueue(); await refreshMarketplace(); if(session) await refreshAccount(session) }
+  }
+
   const openAuth = mode => { setAuthMode(mode); setModal('auth') }
   const catLabel = c => t[categoryKeys[c.slug]] || (lang==='fr'?c.name_fr:c.name_en)
   const cartCount = cart.reduce((n,p)=>n+p.qty,0)
@@ -218,7 +247,8 @@ function App() {
 
       {modal==='cart'&&<><div className="section-kicker">DAUST SHOP</div><h2>{t.cart}</h2>{cart.length===0?<p className="modal-sub">{t.emptyCart}</p>:<><div className="cart-list">{cart.map(item=><div className="cart-row" key={item.id}><div><b>{item.title}</b><small>{money(item.price_xof)} × {item.qty}</small></div><button onClick={()=>setCart(old=>old.filter(x=>x.id!==item.id))}>{t.remove}</button></div>)}</div><div className="cart-total"><span>{t.subtotal}</span><b>{money(cart.reduce((n,p)=>n+Number(p.price_xof)*p.qty,0))}</b></div><button className="btn btn-orange btn-full" disabled>{t.checkout}</button><p className="fine-print">{t.checkoutNote}</p></>}</>}
 
-      {modal==='account'&&<><div className="modal-mark"><UserRound/></div><div className="section-kicker">MY DAUST SHOP</div><h2>{profile?.full_name||session?.user.email}</h2><p className="modal-sub">{session?.user.email}</p>{vendor&&<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={16}/>{t.addProduct}</button>}</div>}<h3 className="mini-heading">{t.myProducts}</h3>{myProducts.length===0?<p className="fine-print">{t.noProductsSub}</p>:myProducts.map(p=><div className="cart-row" key={p.id}><span>{p.title}</span><small>{p.status}</small></div>)}<button className="btn btn-outline btn-full signout-btn" onClick={signOut}><LogOut size={16}/>{t.signOut}</button></>}
+      {modal==='account'&&<><div className="modal-mark"><UserRound/></div><div className="section-kicker">MY DAUST SHOP</div><h2>{profile?.full_name||session?.user.email}</h2><p className="modal-sub">{session?.user.email}</p>{vendor&&<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={16}/>{t.addProduct}</button>}</div>}<h3 className="mini-heading">{t.myProducts}</h3>{myProducts.length===0?<p className="fine-print">{t.noProductsSub}</p>:myProducts.map(p=><div className="cart-row" key={p.id}><span>{p.title}</span><small>{p.status}</small></div>)}<button className="btn btn-outline btn-full" onClick={()=>setModal('admin')} hidden={!isAdmin}>{t.adminPanel}</button><button className="btn btn-outline btn-full signout-btn" onClick={signOut}><LogOut size={16}/>{t.signOut}</button></>}
+      {modal==='admin'&&isAdmin&&<><div className="modal-mark"><Package/></div><div className="section-kicker">DAUST SHOP</div><h2>{t.reviewQueue}</h2><h3 className="mini-heading">{t.pendingVendors} ({adminVendors.length})</h3>{adminVendors.length===0?<p className="fine-print">{t.noPending}</p>:adminVendors.map(v=><div className="cart-row" key={v.id}><div><b>{v.store_name}</b><small>{v.vendor_type==='cafeteria'?t.cafeteria:t.studentVendor} · {v.contact_phone||''}</small></div><div className="review-actions"><button disabled={busy} onClick={()=>reviewVendor(v.id,'approved')}>{t.approve}</button><button disabled={busy} onClick={()=>reviewVendor(v.id,'rejected')}>{t.reject}</button></div></div>)}<h3 className="mini-heading">{t.pendingProducts} ({adminProducts.length})</h3>{adminProducts.length===0?<p className="fine-print">{t.noPending}</p>:adminProducts.map(p=><div className="cart-row" key={p.id}><div><b>{p.title}</b><small>{p.vendors?.store_name||'DAUST seller'} · {money(p.price_xof)}</small></div><div className="review-actions"><button disabled={busy} onClick={()=>reviewProduct(p.id,'published')}>{t.approve}</button><button disabled={busy} onClick={()=>reviewProduct(p.id,'rejected')}>{t.reject}</button></div></div>)}</>}
     </section></div>}
   </div>
 }
