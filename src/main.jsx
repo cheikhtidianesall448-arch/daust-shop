@@ -297,7 +297,7 @@ function App() {
     <section className="contact-payments" aria-label="Contact and payment details">
       <div className="contact-heading"><span className="section-kicker">{lang==='fr'?'CONTACT & PAIEMENT':'CONTACT & PAYMENT'}</span><h2>{lang==='fr'?'Une question ou un paiement ?':'Need help or making a payment?'}</h2></div>
       <div className="contact-actions">
-        <a className="contact-action whatsapp-action" href="https://wa.me/221771038889" target="_blank" rel="noreferrer"><span className="contact-symbol"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/WhatsApp_logo-color-vertical.svg/512px-WhatsApp_logo-color-vertical.svg.png" alt="WhatsApp logo" style={{width:'100%',height:'100%',objectFit:'contain'}}/></span><span><b>WhatsApp</b><small>+221 77 103 88 89</small></span><ArrowRight size={17}/></a>
+        <a className="contact-action whatsapp-action" href="https://wa.me/221771038889" target="_blank" rel="noreferrer"><span className="contact-symbol"><img src="https://cdn.simpleicons.org/whatsapp/25D366" alt="WhatsApp logo" style={{width:'100%',height:'100%',objectFit:'contain'}}/></span><span><b>WhatsApp</b><small>+221 77 103 88 89</small></span><ArrowRight size={17}/></a>
         <div className="payment-card">
           <label htmlFor="payment-method">{lang==='fr'?'Choisir un moyen de paiement':'Choose a payment method'}</label>
           <select id="payment-method" value={paymentMethod} onChange={e=>openPaymentApp(e.target.value)}>
