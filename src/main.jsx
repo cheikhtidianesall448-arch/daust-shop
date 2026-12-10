@@ -1,0 +1,226 @@
+import React, { useEffect, useMemo, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Search, ShoppingBag, Heart, UserRound, Store, Plus, Menu, X, ArrowRight, BookOpen, Laptop, Utensils, Shirt, Wrench, Grid2X2, LogOut, Package, Globe2, ChevronDown, SlidersHorizontal } from 'lucide-react'
+import { supabase } from './lib/supabase'
+import './styles.css'
+
+const copy = {
+  en: {
+    campus:'THE CAMPUS MARKETPLACE', hero:'Everything campus.\nAll in one place.', heroSub:'Discover student essentials, food, services and great finds from the DAUST community.',
+    search:'Search products, food, books...', explore:'Explore the marketplace', categories:'Shop by category', featured:'Fresh finds for campus life',
+    all:'All items', books:'Books & Study Supplies', electronics:'Electronics', clothing:'Clothing & Accessories', food:'Food & Drinks', services:'Services', other:'Other',
+    signIn:'Sign in', signUp:'Create account', signOut:'Sign out', email:'Email address', password:'Password', fullName:'Full name', phone:'Phone number',
+    join:'Join the campus marketplace', welcome:'Welcome back', create:'Create your free account to get started.',
+    noProducts:'No products yet', noProductsSub:'Be the first to list something for the DAUST community.',
+    vendor:'Become a seller', vendorSub:'Have something to sell? Open your campus shop.', apply:'Apply to become a vendor', storeName:'Store name',
+    vendorType:'Seller type', studentVendor:'Student seller', cafeteria:'Cafeteria', description:'Short description', submit:'Send application',
+    dashboard:'Seller dashboard', addProduct:'Add a product', productTitle:'Product title', productDesc:'Description', price:'Price (FCFA)', stock:'Available quantity', category:'Category',
+    publish:'Submit for review', pending:'Pending approval', approved:'Approved', rejected:'Rejected', cart:'Your basket', emptyCart:'Your basket is empty.',
+    add:'Add to basket', added:'Added to basket', remove:'Remove', subtotal:'Subtotal', checkout:'Checkout', checkoutNote:'Ordering and payment will be enabled in the next release.',
+    favorites:'Saved items', signInFav:'Sign in to save products.', loading:'Loading marketplace…', error:'Something went wrong. Please try again.',
+    authRequired:'Please sign in first.', success:'Your request was sent successfully.', close:'Close', viewShop:'Browse products', campusOnly:'Made for the DAUST community',
+    productPending:'Your product was submitted and is waiting for review.', vendorPending:'Your seller application is waiting for admin approval.',
+    noVendor:'You do not have a seller account yet.', status:'Status', myProducts:'My products', menu:'Menu', language:'Language', emptySearch:'No matches. Try another search.',
+    authHint:'If email confirmation is enabled, check your inbox before signing in.', loginTab:'Sign in', registerTab:'Create account'
+  },
+  fr: {
+    campus:'LA MARKETPLACE DU CAMPUS', hero:'Tout le campus.\nAu même endroit.', heroSub:'Découvrez fournitures, repas, services et bonnes affaires proposés par la communauté DAUST.',
+    search:'Rechercher produits, repas, livres...', explore:'Explorer la marketplace', categories:'Acheter par catégorie', featured:'Les nouveautés du campus',
+    all:'Tout', books:'Livres et fournitures', electronics:'Électronique', clothing:'Vêtements et accessoires', food:'Repas et boissons', services:'Services', other:'Autres',
+    signIn:'Connexion', signUp:'Créer un compte', signOut:'Déconnexion', email:'Adresse e-mail', password:'Mot de passe', fullName:'Nom complet', phone:'Téléphone',
+    join:'Rejoignez la marketplace', welcome:'Bon retour', create:'Créez votre compte gratuit pour commencer.',
+    noProducts:'Aucun produit pour le moment', noProductsSub:'Soyez le premier à proposer un article à la communauté DAUST.',
+    vendor:'Devenir vendeur', vendorSub:'Vous avez quelque chose à vendre ? Ouvrez votre boutique sur le campus.', apply:'Demander un compte vendeur', storeName:'Nom de la boutique',
+    vendorType:'Type de vendeur', studentVendor:'Vendeur étudiant', cafeteria:'Restaurant / Cafétéria', description:'Petite description', submit:'Envoyer la demande',
+    dashboard:'Espace vendeur', addProduct:'Ajouter un produit', productTitle:'Nom du produit', productDesc:'Description', price:'Prix (FCFA)', stock:'Quantité disponible', category:'Catégorie',
+    publish:'Envoyer pour validation', pending:'En attente', approved:'Approuvé', rejected:'Refusé', cart:'Votre panier', emptyCart:'Votre panier est vide.',
+    add:'Ajouter au panier', added:'Ajouté au panier', remove:'Retirer', subtotal:'Sous-total', checkout:'Commander', checkoutNote:'La commande et le paiement seront activés dans la prochaine version.',
+    favorites:'Articles enregistrés', signInFav:'Connectez-vous pour enregistrer des produits.', loading:'Chargement de la marketplace…', error:'Une erreur est survenue. Réessayez.',
+    authRequired:'Veuillez d’abord vous connecter.', success:'Votre demande a été envoyée.', close:'Fermer', viewShop:'Voir les produits', campusOnly:'Pensé pour la communauté DAUST',
+    productPending:'Votre produit a été envoyé et attend une validation.', vendorPending:'Votre demande vendeur attend la validation de l’administration.',
+    noVendor:'Vous n’avez pas encore de compte vendeur.', status:'Statut', myProducts:'Mes produits', menu:'Menu', language:'Langue', emptySearch:'Aucun résultat. Essayez une autre recherche.',
+    authHint:'Si la confirmation par e-mail est activée, vérifiez votre boîte de réception.', loginTab:'Connexion', registerTab:'Créer un compte'
+  }
+}
+
+const categoryIcons = { 'books-study-supplies':BookOpen, electronics:Laptop, 'clothing-accessories':Shirt, 'food-drinks':Utensils, services:Wrench, other:Grid2X2 }
+const categoryKeys = { 'books-study-supplies':'books', electronics:'electronics', 'clothing-accessories':'clothing', 'food-drinks':'food', services:'services', other:'other' }
+const money = value => new Intl.NumberFormat('fr-FR').format(Number(value || 0)) + ' FCFA'
+
+function App() {
+  const [lang,setLang] = useState('en')
+  const t = copy[lang]
+  const [session,setSession] = useState(null)
+  const [profile,setProfile] = useState(null)
+  const [products,setProducts] = useState([])
+  const [categories,setCategories] = useState([])
+  const [vendor,setVendor] = useState(null)
+  const [myProducts,setMyProducts] = useState([])
+  const [favorites,setFavorites] = useState([])
+  const [loading,setLoading] = useState(true)
+  const [search,setSearch] = useState('')
+  const [activeCategory,setActiveCategory] = useState('all')
+  const [modal,setModal] = useState('')
+  const [authMode,setAuthMode] = useState('login')
+  const [cart,setCart] = useState([])
+  const [notice,setNotice] = useState('')
+  const [busy,setBusy] = useState(false)
+  const [mobileMenu,setMobileMenu] = useState(false)
+
+  const refreshMarketplace = async () => {
+    const [{data: cats},{data: items}] = await Promise.all([
+      supabase.from('categories').select('*').eq('is_active',true).order('sort_order'),
+      supabase.from('products').select('*, vendors(store_name, vendor_type)').eq('status','published').order('created_at',{ascending:false})
+    ])
+    setCategories(cats || [])
+    setProducts(items || [])
+    setLoading(false)
+  }
+
+  const refreshAccount = async current => {
+    if (!current) { setProfile(null); setVendor(null); setMyProducts([]); setFavorites([]); return }
+    const [{data:p},{data:v},{data:mine},{data:favs}] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id',current.user.id).maybeSingle(),
+      supabase.from('vendors').select('*').eq('owner_id',current.user.id).maybeSingle(),
+      supabase.from('products').select('*').eq('vendor_id', (await supabase.from('vendors').select('id').eq('owner_id',current.user.id).maybeSingle()).data?.id || '00000000-0000-0000-0000-000000000000').order('created_at',{ascending:false}),
+      supabase.from('favorites').select('product_id').eq('user_id',current.user.id)
+    ])
+    setProfile(p || null); setVendor(v || null); setMyProducts(mine || []); setFavorites((favs || []).map(x=>x.product_id))
+  }
+
+  useEffect(() => {
+    let alive = true
+    supabase.auth.getSession().then(async ({data}) => {
+      if (!alive) return
+      setSession(data.session)
+      await refreshAccount(data.session)
+      await refreshMarketplace()
+    })
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,next) => {
+      setSession(next)
+      queueMicrotask(() => refreshAccount(next))
+    })
+    return () => { alive=false; subscription.unsubscribe() }
+  }, [])
+
+  const visibleProducts = useMemo(() => products.filter(p => {
+    const term = search.trim().toLowerCase()
+    const matchText = !term || [p.title,p.description,p.vendors?.store_name].some(v => String(v || '').toLowerCase().includes(term))
+    const matchCategory = activeCategory === 'all' || p.category_id === activeCategory
+    return matchText && matchCategory
+  }),[products,search,activeCategory])
+
+  const notify = message => { setNotice(message); window.setTimeout(()=>setNotice(''),4200) }
+  const signOut = async () => { await supabase.auth.signOut(); setModal(''); notify(t.success) }
+  const toggleFavorite = async product => {
+    if (!session) { setAuthMode('login'); setModal('auth'); return }
+    const exists = favorites.includes(product.id)
+    const result = exists
+      ? await supabase.from('favorites').delete().eq('user_id',session.user.id).eq('product_id',product.id)
+      : await supabase.from('favorites').insert({user_id:session.user.id,product_id:product.id})
+    if (result.error) notify(result.error.message)
+    else setFavorites(old => exists ? old.filter(id=>id!==product.id) : [...old,product.id])
+  }
+  const addToCart = product => {
+    setCart(old => { const found=old.find(x=>x.id===product.id); return found ? old.map(x=>x.id===product.id?{...x,qty:x.qty+1}:x) : [...old,{...product,qty:1}] })
+    notify(t.added)
+  }
+
+  const submitAuth = async e => {
+    e.preventDefault(); setBusy(true)
+    const form = new FormData(e.currentTarget)
+    const email=form.get('email'), password=form.get('password')
+    let result
+    if (authMode==='register') {
+      result = await supabase.auth.signUp({email,password,options:{data:{full_name:form.get('full_name'),phone:form.get('phone')}}})
+      if (!result.error && !result.data.session) notify(t.authHint)
+    } else result = await supabase.auth.signInWithPassword({email,password})
+    setBusy(false)
+    if (result.error) notify(result.error.message)
+    else if (authMode==='login' || result.data.session) { setModal(''); notify(t.success); await refreshAccount(result.data.session) }
+  }
+
+  const submitVendor = async e => {
+    e.preventDefault()
+    if (!session) { setAuthMode('login'); setModal('auth'); return }
+    setBusy(true)
+    const f=new FormData(e.currentTarget)
+    const {error}=await supabase.from('vendors').insert({owner_id:session.user.id,store_name:f.get('store_name'),description:f.get('description'),vendor_type:f.get('vendor_type'),contact_phone:f.get('contact_phone')})
+    setBusy(false)
+    if (error) notify(error.message); else { notify(t.vendorPending); setModal(''); await refreshAccount(session) }
+  }
+
+  const submitProduct = async e => {
+    e.preventDefault()
+    if (!vendor || vendor.status!=='approved') { notify(t.vendorPending); return }
+    setBusy(true)
+    const f=new FormData(e.currentTarget)
+    const {error}=await supabase.from('products').insert({vendor_id:vendor.id,title:f.get('title'),description:f.get('description'),price_xof:Number(f.get('price_xof')),stock_quantity:Number(f.get('stock_quantity')),category_id:f.get('category_id') || null,status:'pending_review'})
+    setBusy(false)
+    if (error) notify(error.message); else { notify(t.productPending); setModal(''); await refreshAccount(session) }
+  }
+
+  const openAuth = mode => { setAuthMode(mode); setModal('auth') }
+  const catLabel = c => t[categoryKeys[c.slug]] || (lang==='fr'?c.name_fr:c.name_en)
+  const cartCount = cart.reduce((n,p)=>n+p.qty,0)
+
+  return <div className="app-shell">
+    <div className="topline"><span>{t.campus}</span><span className="topline-right"><Globe2 size={13}/>{t.campusOnly}</span></div>
+    <header className="header">
+      <a className="brand" href="#home" aria-label="DAUST SHOP home"><span className="brand-mark">D<span>S</span></span><span className="brand-name">DAUST <b>SHOP</b><small>Campus marketplace</small></span></a>
+      <nav className={mobileMenu?'nav nav-open':'nav'}>
+        <a href="#categories" onClick={()=>setMobileMenu(false)}>{t.categories}</a>
+        <a href="#products" onClick={()=>setMobileMenu(false)}>{t.explore}</a>
+        <button className="nav-link" onClick={()=>{setModal('vendor');setMobileMenu(false)}}>{t.vendor}</button>
+      </nav>
+      <div className="header-actions">
+        <label className="language-select"><Globe2 size={16}/><select value={lang} onChange={e=>setLang(e.target.value)} aria-label={t.language}><option value="en">EN</option><option value="fr">FR</option></select><ChevronDown size={13}/></label>
+        <button className="icon-btn basket-btn" onClick={()=>setModal('cart')} aria-label={t.cart}><ShoppingBag size={19}/>{cartCount>0&&<i>{cartCount}</i>}</button>
+        {session ? <div className="account-menu"><button className="account-btn" onClick={()=>setModal('account')}><UserRound size={17}/><span>{profile?.full_name?.split(' ')[0] || session.user.email?.split('@')[0]}</span><ChevronDown size={14}/></button></div> : <button className="btn btn-dark btn-small" onClick={()=>openAuth('login')}>{t.signIn}</button>}
+        <button className="icon-btn mobile-toggle" onClick={()=>setMobileMenu(!mobileMenu)} aria-label={t.menu}>{mobileMenu?<X/>:<Menu/>}</button>
+      </div>
+    </header>
+
+    <main id="home">
+      <section className="hero">
+        <div className="hero-copy"><div className="eyebrow"><span className="eyebrow-dot"></span>{t.campus}</div><h1>{t.hero.split('\n').map((line,i)=><React.Fragment key={i}>{i>0&&<br/>}{line}</React.Fragment>)}</h1><p>{t.heroSub}</p>
+          <a className="btn btn-orange" href="#products">{t.explore}<ArrowRight size={17}/></a>
+          <div className="hero-proof"><span className="proof-avatars"><i> D </i><i> S </i><i> + </i></span><span>{t.campusOnly}</span></div>
+        </div>
+        <div className="hero-art"><div className="art-orbit orbit-one"></div><div className="art-orbit orbit-two"></div><div className="art-card art-card-main"><div className="art-card-top"><span>DAUST MARKET</span><span className="live-dot">● LIVE</span></div><div className="art-bag"><ShoppingBag size={76} strokeWidth={1.2}/></div><div className="art-card-bottom"><b>Campus finds.</b><span>Student to student.</span></div></div><div className="float-tag float-tag-one"><BookOpen size={17}/><span>Study essentials</span></div><div className="float-tag float-tag-two"><Utensils size={17}/><span>Food & drinks</span></div><div className="float-spark">✳</div></div>
+      </section>
+
+      <section className="search-section"><div className="search-box"><Search size={20}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t.search}/><button onClick={()=>document.getElementById('products')?.scrollIntoView({behavior:'smooth'})}>{t.explore}</button></div><div className="search-caption"><span><span className="tiny-dot"></span> {t.campusOnly}</span><span>DAUST · SENEGAL</span></div></section>
+
+      <section className="content-section" id="categories"><div className="section-heading"><div><div className="section-kicker">01 / DISCOVER</div><h2>{t.categories}</h2></div><span className="section-note">A little bit of everything.</span></div>
+        <div className="category-grid">
+          {categories.map(c=>{const Icon=categoryIcons[c.slug]||Grid2X2;return <button className={'category-tile '+(activeCategory===c.id?'category-active':'')} key={c.id} onClick={()=>{setActiveCategory(c.id);document.getElementById('products')?.scrollIntoView({behavior:'smooth'})}}><span className="category-icon"><Icon size={23}/></span><b>{catLabel(c)}</b><ArrowRight size={16} className="category-arrow"/></button>})}
+          <button className={'category-tile '+(activeCategory==='all'?'category-active':'')} onClick={()=>setActiveCategory('all')}><span className="category-icon"><Grid2X2 size={23}/></span><b>{t.all}</b><ArrowRight size={16} className="category-arrow"/></button>
+        </div>
+      </section>
+
+      <section className="content-section products-section" id="products"><div className="section-heading"><div><div className="section-kicker">02 / THE MARKET</div><h2>{t.featured}</h2></div><button className="filter-reset" onClick={()=>{setActiveCategory('all');setSearch('')}}><SlidersHorizontal size={15}/>{t.all}</button></div>
+        {loading?<div className="loading-state">{t.loading}</div>:visibleProducts.length===0?<div className="empty-state"><div className="empty-icon"><ShoppingBag size={30}/></div><h3>{search?t.emptySearch:t.noProducts}</h3><p>{search?'':t.noProductsSub}</p><button className="btn btn-outline" onClick={()=>setModal('vendor')}>{t.vendor}<ArrowRight size={16}/></button></div>:<div className="product-grid">{visibleProducts.map(p=><article className="product-card" key={p.id}><div className="product-image">{p.image_path?<img src={p.image_path} alt={p.title} onError={e=>{e.currentTarget.style.display='none'}}/>:<div className="image-placeholder"><ShoppingBag size={35}/><span>DAUST SHOP</span></div>}<button className={'favorite-btn '+(favorites.includes(p.id)?'is-favorite':'')} onClick={()=>toggleFavorite(p)} aria-label={t.favorites}><Heart size={18} fill={favorites.includes(p.id)?'currentColor':'none'}/></button></div><div className="product-info"><span className="product-vendor">{p.vendors?.store_name||'DAUST seller'}</span><h3>{p.title}</h3><p className="product-description">{p.description||' '}</p><div className="product-bottom"><b>{money(p.price_xof)}</b><button onClick={()=>addToCart(p)} aria-label={t.add}><Plus size={17}/></button></div></div></article>)}</div>}
+      </section>
+
+      <section className="seller-banner"><div className="seller-icon"><Store size={29}/></div><div><span className="section-kicker">GROW WITH THE COMMUNITY</span><h2>{t.vendor}</h2><p>{t.vendorSub}</p></div><button className="btn btn-light" onClick={()=>setModal('vendor')}>{t.apply}<ArrowRight size={16}/></button></section>
+    </main>
+    <footer className="footer"><a className="brand footer-brand" href="#home"><span className="brand-mark">D<span>S</span></span><span className="brand-name">DAUST <b>SHOP</b><small>Campus marketplace</small></span></a><span>© {new Date().getFullYear()} DAUST SHOP · {t.campusOnly}</span><a href="#home">Back to top ↑</a></footer>
+
+    {notice&&<div className="toast" role="status">{notice}</div>}
+    {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><section className="modal">
+      <button className="modal-close" onClick={()=>setModal('')} aria-label={t.close}><X size={20}/></button>
+      {modal==='auth'&&<><div className="modal-mark">DS</div><div className="section-kicker">{t.campus}</div><h2>{authMode==='login'?t.welcome:t.join}</h2><p className="modal-sub">{authMode==='login'?t.signIn:t.create}</p><div className="auth-tabs"><button className={authMode==='login'?'tab-active':''} onClick={()=>setAuthMode('login')}>{t.loginTab}</button><button className={authMode==='register'?'tab-active':''} onClick={()=>setAuthMode('register')}>{t.registerTab}</button></div><form onSubmit={submitAuth} className="form-stack">{authMode==='register'&&<><label>{t.fullName}<input name="full_name" required minLength="2"/></label><label>{t.phone}<input name="phone" type="tel"/></label></>}<label>{t.email}<input name="email" type="email" required autoComplete="email"/></label><label>{t.password}<input name="password" type="password" required minLength="6" autoComplete={authMode==='login'?'current-password':'new-password'}/></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':authMode==='login'?t.signIn:t.signUp}<ArrowRight size={16}/></button></form><p className="fine-print">{t.authHint}</p></>}
+
+      {modal==='vendor'&&<><div className="modal-mark"><Store/></div><div className="section-kicker">SELL ON CAMPUS</div><h2>{t.vendor}</h2><p className="modal-sub">{t.vendorSub}</p>{vendor?<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={17}/>{t.addProduct}</button>}<button className="btn btn-outline btn-full" onClick={()=>setModal('account')}>{t.dashboard}</button></div>:<form onSubmit={submitVendor} className="form-stack"><label>{t.storeName}<input name="store_name" required/></label><label>{t.vendorType}<select name="vendor_type"><option value="student_vendor">{t.studentVendor}</option><option value="cafeteria">{t.cafeteria}</option></select></label><label>{t.description}<textarea name="description" rows="3"/></label><label>{t.phone}<input name="contact_phone" type="tel"/></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':t.apply}<ArrowRight size={16}/></button></form>}</>}
+
+      {modal==='addProduct'&&<><div className="section-kicker">SELLER SPACE</div><h2>{t.addProduct}</h2><form onSubmit={submitProduct} className="form-stack"><label>{t.productTitle}<input name="title" required maxLength="100"/></label><label>{t.productDesc}<textarea name="description" rows="3"/></label><div className="form-row"><label>{t.price}<input name="price_xof" type="number" min="0" step="1" required/></label><label>{t.stock}<input name="stock_quantity" type="number" min="0" step="1" required/></label></div><label>{t.category}<select name="category_id"><option value="">—</option>{categories.map(c=><option value={c.id} key={c.id}>{catLabel(c)}</option>)}</select></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':t.publish}<ArrowRight size={16}/></button></form></>}
+
+      {modal==='cart'&&<><div className="section-kicker">DAUST SHOP</div><h2>{t.cart}</h2>{cart.length===0?<p className="modal-sub">{t.emptyCart}</p>:<><div className="cart-list">{cart.map(item=><div className="cart-row" key={item.id}><div><b>{item.title}</b><small>{money(item.price_xof)} × {item.qty}</small></div><button onClick={()=>setCart(old=>old.filter(x=>x.id!==item.id))}>{t.remove}</button></div>)}</div><div className="cart-total"><span>{t.subtotal}</span><b>{money(cart.reduce((n,p)=>n+Number(p.price_xof)*p.qty,0))}</b></div><button className="btn btn-orange btn-full" disabled>{t.checkout}</button><p className="fine-print">{t.checkoutNote}</p></>}</>}
+
+      {modal==='account'&&<><div className="modal-mark"><UserRound/></div><div className="section-kicker">MY DAUST SHOP</div><h2>{profile?.full_name||session?.user.email}</h2><p className="modal-sub">{session?.user.email}</p>{vendor&&<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={16}/>{t.addProduct}</button>}</div>}<h3 className="mini-heading">{t.myProducts}</h3>{myProducts.length===0?<p className="fine-print">{t.noProductsSub}</p>:myProducts.map(p=><div className="cart-row" key={p.id}><span>{p.title}</span><small>{p.status}</small></div>)}<button className="btn btn-outline btn-full signout-btn" onClick={signOut}><LogOut size={16}/>{t.signOut}</button></>}
+    </section></div>}
+  </div>
+}
+
+createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>)
