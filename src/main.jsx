@@ -468,6 +468,128 @@ function App() {
   }
 
 
+  const loadConversationMessages = async conversationId => {
+    if (!conversationId) { setConversationMessages([]); return }
+    const {data,error}=await supabase.from('marketplace_messages').select('*').eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(200)
+    if (error) { notify(error.message); return }
+    setConversationMessages(data||[])
+  }
+
+  const openSellerConversation = async product => {
+    if (!session) { openAuth('login'); return }
+    if (isOwnProduct(product)) return
+    const sellerId=product.vendors?.owner_id
+    if (!sellerId || !product.vendor_id) { notify(t.actionFailed); return }
+    setBusy(true)
+    try {
+      let {data:conversation,error}=await supabase.from('marketplace_conversations').select('*')
+        .eq('buyer_id',session.user.id).eq('vendor_id',product.vendor_id).maybeSingle()
+      if (error) throw error
+      if (!conversation) {
+        const created=await supabase.from('marketplace_conversations').insert({
+          buyer_id:session.user.id,seller_id:sellerId,vendor_id:product.vendor_id,
+          product_id:product.id,buyer_name:profile?.full_name||session.user.email||'Buyer',
+          seller_name:product.vendors?.store_name||'DAUST seller'
+        }).select('*').single()
+        if (created.error) {
+          if (created.error.code==='23505') {
+            const retry=await supabase.from('marketplace_conversations').select('*').eq('buyer_id',session.user.id).eq('vendor_id',product.vendor_id).single()
+            if (retry.error) throw retry.error
+            conversation=retry.data
+          } else throw created.error
+        } else conversation=created.data
+      }
+      await refreshAccount(session)
+      setActiveConversationId(conversation.id)
+      setModal('messages')
+      await loadConversationMessages(conversation.id)
+    } catch(error) {
+      notify(error?.message||t.actionFailed)
+    } finally { setBusy(false) }
+  }
+
+  const sendMarketplaceMessage = async e => {
+    e.preventDefault()
+    if (!session||!activeConversationId||messageBusy) return
+    const body=String(new FormData(e.currentTarget).get('message')||'').trim()
+    if (!body) return
+    setMessageBusy(true)
+    const {error}=await supabase.from('marketplace_messages').insert({
+      conversation_id:activeConversationId,sender_id:session.user.id,body
+    })
+    setMessageBusy(false)
+    if (error) { notify(error.message); return }
+    e.currentTarget.reset()
+    await loadConversationMessages(activeConversationId)
+    await refreshAccount(session)
+  }
+
+  const submitProductReview = async e => {
+    e.preventDefault()
+    if (!session||!reviewOrder||busy) return
+    const form=new FormData(e.currentTarget)
+    setBusy(true)
+    const {error}=await supabase.from('product_reviews').insert({
+      order_id:reviewOrder.order.id,product_id:reviewOrder.item.product_id,
+      vendor_id:reviewOrder.order.vendor_id,buyer_id:session.user.id,
+      rating:Number(form.get('rating')),body:String(form.get('body')||'').trim()||null
+    })
+    setBusy(false)
+    if (error) { notify(error.code==='23505'?(lang==='fr'?'Vous avez déjà évalué cet article.':'You already reviewed this item.'):error.message); return }
+    setReviewOrder(null); setModal('account')
+    await refreshAccount(session); await refreshMarketplace()
+    notify(lang==='fr'?'Merci pour votre avis !':'Thank you for your review!')
+  }
+
+  const openOrderDispute = async (order,isSeller=false) => {
+    if (!session) return
+    let sellerId=session.user.id
+    if (!isSeller) {
+      const {data,error}=await supabase.from('vendors').select('owner_id').eq('id',order.vendor_id).maybeSingle()
+      if (error||!data?.owner_id) { notify(error?.message||t.actionFailed); return }
+      sellerId=data.owner_id
+    }
+    setDisputeOrder({...order,seller_id:sellerId})
+    setModal('dispute')
+  }
+
+  const submitOrderDispute = async e => {
+    e.preventDefault()
+    if (!session||!disputeOrder||busy) return
+    const form=new FormData(e.currentTarget)
+    setBusy(true)
+    const {error}=await supabase.from('order_disputes').insert({
+      order_id:disputeOrder.id,buyer_id:disputeOrder.customer_id,
+      seller_id:disputeOrder.seller_id,vendor_id:disputeOrder.vendor_id,
+      opened_by:session.user.id,reason:String(form.get('reason')),
+      details:String(form.get('details')||'').trim()
+    })
+    setBusy(false)
+    if (error) { notify(error.code==='23505'?(lang==='fr'?'Un signalement existe déjà pour cette commande.':'A report already exists for this order.'):error.message); return }
+    setDisputeOrder(null); setModal('account')
+    await refreshAccount(session)
+    notify(lang==='fr'?'Signalement envoyé à l’administration.':'Your report was sent to the administrator.')
+  }
+
+  const updateDispute = async (dispute,e) => {
+    e.preventDefault()
+    if (!isAdmin||busy) return
+    const form=new FormData(e.currentTarget)
+    setBusy(true)
+    const {error}=await supabase.from('order_disputes').update({
+      status:String(form.get('status')),admin_response:String(form.get('response')||'').trim()||null,
+      updated_at:new Date().toISOString()
+    }).eq('id',dispute.id)
+    setBusy(false)
+    if (error) { notify(error.message); return }
+    await refreshAdminQueue()
+    notify(lang==='fr'?'Dossier mis à jour.':'Dispute updated.')
+  }
+
+  useEffect(() => {
+    loadConversationMessages(activeConversationId)
+  },[activeConversationId])
+
   const submitAuth = async e => {
     e.preventDefault()
     if (busy) return
