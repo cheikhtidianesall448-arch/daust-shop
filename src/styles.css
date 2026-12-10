@@ -19,3 +19,22 @@
   .modal h2 { font-size:23px; }
   .form-stack input,.form-stack select,.form-stack textarea { font-size:16px; }
 }
+
+
+/* Contact and payment details */
+.contact-payments{margin:36px auto 0;padding:34px 7%;max-width:1240px;border-top:1px solid #e9e8e2}
+.contact-heading h2{font-family:Manrope, sans-serif;color:var(--navy);font-size:23px;margin:8px 0 22px}
+.contact-actions{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.contact-action,.payment-card{border:1px solid #e7e8e3;border-radius:9px;background:#fff;padding:18px;display:flex;align-items:center;gap:14px;color:var(--navy);text-decoration:none}
+.contact-action>span:nth-child(2){display:flex;flex-direction:column;gap:5px;flex:1}
+.contact-action b,.payment-recipient b{font-size:14px}.contact-action small{font-size:12px;color:#77838a}
+.contact-symbol{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#e8f7ee;color:#15934e;font-size:22px}
+.payment-card{display:grid;grid-template-columns:1fr auto;gap:10px 14px}
+.payment-card>label{font-size:12px;font-weight:700;color:var(--navy)}
+.payment-card select{border:1px solid #dfe4e1;border-radius:6px;padding:9px 12px;background:#fff;color:var(--navy);font:inherit}
+.payment-recipient{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.payment-recipient strong{font-size:15px;color:var(--navy);letter-spacing:.3px}
+.payment-recipient button{border:1px solid #dfe4e1;border-radius:5px;background:#f8faf9;padding:8px 10px;color:var(--navy);font-size:11px;font-weight:700;cursor:pointer}
+.payment-note{grid-column:1/-1;color:#7d8990;font-size:10px;line-height:1.5}
+.mobile-payment-apps{display:none}
+@media(max-width:700px){.contact-payments{padding:28px 5%;margin-top:25px}.contact-heading h2{font-size:20px}.contact-actions{grid-template-columns:1fr}.contact-action,.payment-card{padding:15px}.mobile-payment-apps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.mobile-payment-apps a{display:flex;flex-direction:column;gap:5px;text-decoration:none;border-radius:7px;padding:13px;background:#f4f6f4;color:var(--navy)}.mobile-payment-apps b{font-size:12px}.mobile-payment-apps small{font-size:9px;color:#748087}}
