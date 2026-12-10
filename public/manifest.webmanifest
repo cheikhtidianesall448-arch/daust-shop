@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "DAUST SHOP — Campus Marketplace",
+  "short_name": "DAUST SHOP",
+  "description": "The campus marketplace for the DAUST community.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#f7fafb",
+  "theme_color": "#102a43",
+  "icons": [
+    {
+      "src": "./app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
