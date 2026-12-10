@@ -64,9 +64,10 @@ function App() {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return
     const base = import.meta.env.BASE_URL
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(error => console.error('DAUST SHOP offline support could not be registered:', error))
-    }, { once: true })
+    const register = () => navigator.serviceWorker.register(`${base}sw.js`, { scope: base })
+      .catch(error => console.error('DAUST SHOP offline support could not be registered:', error))
+    if (document.readyState === 'complete') register()
+    else window.addEventListener('load', register, { once: true })
   }, [])
   const [session,setSession] = useState(null)
   const [profile,setProfile] = useState(null)
