@@ -101,7 +101,7 @@
 @media(max-width:430px){.checkout-methods{grid-template-columns:1fr}.payment-instruction-actions{flex-direction:column}.payment-instruction-actions .btn{width:100%}}
 
 /* DAUST campus photo hero */
-.hero{background-color:#102a43;background-image:linear-gradient(90deg,rgba(8,25,40,.86) 0%,rgba(8,25,40,.68) 48%,rgba(8,25,40,.28) 100%),url('/daust-campus-bg.webp');background-size:cover;background-position:center 48%;grid-template-columns:1fr;min-height:520px;padding:88px 10%}
+.hero{background-color:#102a43;background-image:linear-gradient(90deg,rgba(8,25,40,.86) 0%,rgba(8,25,40,.68) 48%,rgba(8,25,40,.28) 100%),url('/daust-campus-bg.jpg');background-size:cover;background-position:center 48%;grid-template-columns:1fr;min-height:520px;padding:88px 10%}
 .hero-copy{max-width:680px;z-index:1}
 .hero h1{color:#fff}
 .hero-copy>p{color:#edf2f5}
