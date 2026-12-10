@@ -75,6 +75,9 @@ function App() {
   const [notice,setNotice] = useState('')
   const [busy,setBusy] = useState(false)
   const [mobileMenu,setMobileMenu] = useState(false)
+  const [paymentMethod,setPaymentMethod] = useState('wave')
+  const paymentNumber = '+221 77 103 88 89'
+  const copyPaymentNumber = async () => { try { await navigator.clipboard.writeText(paymentNumber); notify(lang==='fr'?'Numéro copié.':'Number copied.') } catch { notify(paymentNumber) } }
   const [adminVendors,setAdminVendors] = useState([])
   const [adminProducts,setAdminProducts] = useState([])
   const isAdmin = session?.user?.app_metadata?.role === 'admin'
@@ -272,6 +275,24 @@ function App() {
 
       <section className="seller-banner"><div className="seller-icon"><Store size={29}/></div><div><span className="section-kicker">GROW WITH THE COMMUNITY</span><h2>{t.vendor}</h2><p>{t.vendorSub}</p></div><button className="btn btn-light" onClick={()=>setModal('vendor')}>{t.apply}<ArrowRight size={16}/></button></section>
     </main>
+    <section className="contact-payments" aria-label="Contact and payment details">
+      <div className="contact-heading"><span className="section-kicker">{lang==='fr'?'CONTACT & PAIEMENT':'CONTACT & PAYMENT'}</span><h2>{lang==='fr'?'Une question ou un paiement ?':'Need help or making a payment?'}</h2></div>
+      <div className="contact-actions">
+        <a className="contact-action whatsapp-action" href="https://wa.me/221771038889" target="_blank" rel="noreferrer"><span className="contact-symbol">◉</span><span><b>WhatsApp</b><small>+221 77 103 88 89</small></span><ArrowRight size={17}/></a>
+        <div className="payment-card">
+          <label htmlFor="payment-method">{lang==='fr'?'Choisir un moyen de paiement':'Choose a payment method'}</label>
+          <select id="payment-method" value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}>
+            <option value="wave">Wave</option><option value="orange">Orange Money</option>
+          </select>
+          <div className="payment-recipient"><b>{paymentMethod==='wave'?'Wave':'Orange Money'}</b><strong>{paymentNumber}</strong><button type="button" onClick={copyPaymentNumber}>{lang==='fr'?'Copier le numéro':'Copy number'}</button></div>
+          <small className="payment-note">{lang==='fr'?'Vérifiez le nom du bénéficiaire avant de confirmer le transfert.':'Check the recipient name before confirming any transfer.'}</small>
+        </div>
+      </div>
+      <div className="mobile-payment-apps">
+        <a href="https://play.google.com/store/apps/details?id=com.wave.personal" target="_blank" rel="noreferrer"><b>Wave</b><small>{lang==='fr'?'Ouvrir / installer l’application':'Open / get the app'}</small></a>
+        <a href="https://www.orange.sn/orange-money-app" target="_blank" rel="noreferrer"><b>Orange Money</b><small>{lang==='fr'?'Ouvrir / installer l’application':'Open / get the app'}</small></a>
+      </div>
+    </section>
     <footer className="footer"><a className="brand footer-brand" href="#home"><span className="brand-mark">D<span>S</span></span><span className="brand-name">DAUST <b>SHOP</b><small>Campus marketplace</small></span></a><span>© {new Date().getFullYear()} DAUST SHOP · {t.campusOnly}</span><a href="#home">Back to top ↑</a></footer>
 
     {notice&&<div className="toast" role="status">{notice}</div>}
