@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Search, ShoppingBag, Heart, UserRound, Store, Plus, Menu, X, ArrowRight, BookOpen, Laptop, Utensils, Shirt, Wrench, Grid2X2, LogOut, Package, Globe2, ChevronDown, SlidersHorizontal } from 'lucide-react'
+import { Search, ShoppingBag, Heart, UserRound, Store, Plus, Menu, X, ArrowRight, BookOpen, Laptop, Utensils, Shirt, Wrench, Grid2X2, LogOut, Package, Globe2, ChevronDown, SlidersHorizontal, ShieldCheck, MessageCircle, ImagePlus } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './styles.css'
 
@@ -99,6 +99,9 @@ function App() {
   const copyPaymentNumber = async () => { try { await navigator.clipboard.writeText(paymentNumber); notify(lang==='fr'?'Numéro copié.':'Number copied.') } catch { notify(paymentNumber) } }
   const [adminVendors,setAdminVendors] = useState([])
   const [adminProducts,setAdminProducts] = useState([])
+  const [adminMessages,setAdminMessages] = useState([])
+  const [messageBusy,setMessageBusy] = useState(false)
+  const adminUserId = 'd5c19abf-e77d-4d1c-ac09-d737b10de26c'
   const isAdmin = session?.user?.app_metadata?.role === 'admin'
 
   const refreshMarketplace = async () => {
@@ -112,12 +115,14 @@ function App() {
   }
 
   const refreshAdminQueue = async () => {
-    const [{data: pendingVendors},{data: pendingProducts}] = await Promise.all([
+    const [{data: pendingVendors},{data: pendingProducts},{data: inbox}] = await Promise.all([
       supabase.from('vendors').select('*').eq('status','pending').order('created_at',{ascending:true}),
-      supabase.from('products').select('*, vendors(store_name)').eq('status','pending_review').order('created_at',{ascending:true})
+      supabase.from('products').select('*, vendors(store_name)').eq('status','pending_review').order('created_at',{ascending:true}),
+      supabase.from('admin_messages').select('*').eq('recipient_id',adminUserId).order('created_at',{ascending:false}).limit(100)
     ])
     setAdminVendors(pendingVendors || [])
     setAdminProducts(pendingProducts || [])
+    setAdminMessages(inbox || [])
   }
 
   const refreshAccount = async current => {
@@ -219,7 +224,11 @@ function App() {
     if (!session) { setAuthMode('login'); setModal('auth'); return }
     setBusy(true)
     const f=new FormData(e.currentTarget)
-    const {error}=await supabase.from('vendors').insert({owner_id:session.user.id,store_name:f.get('store_name'),description:f.get('description'),vendor_type:f.get('vendor_type'),contact_phone:f.get('contact_phone')})
+    const wavePhone=normalizePhone(f.get('wave_phone'))
+    const maxitPhone=normalizePhone(f.get('maxit_phone'))
+    if (!wavePhone && !maxitPhone) { setBusy(false); notify(lang==='fr'?'Ajoutez au moins un numéro Wave ou Max it.':'Add at least one Wave or Max it payment number.'); return }
+    if ((wavePhone && !isValidPhone(wavePhone)) || (maxitPhone && !isValidPhone(maxitPhone))) { setBusy(false); notify(t.invalidPhone); return }
+    const {error}=await supabase.from('vendors').insert({owner_id:session.user.id,store_name:f.get('store_name'),description:f.get('description'),vendor_type:f.get('vendor_type'),contact_phone:f.get('contact_phone'),wave_phone:wavePhone||null,maxit_phone:maxitPhone||null})
     setBusy(false)
     if (error) notify(error.message); else { notify(t.vendorPending); setModal(''); await refreshAccount(session) }
   }
@@ -229,7 +238,17 @@ function App() {
     if (!vendor || vendor.status!=='approved') { notify(t.vendorPending); return }
     setBusy(true)
     const f=new FormData(e.currentTarget)
-    const {error}=await supabase.from('products').insert({vendor_id:vendor.id,title:f.get('title'),description:f.get('description'),price_xof:Number(f.get('price_xof')),stock_quantity:Number(f.get('stock_quantity')),category_id:f.get('category_id') || null,status:'pending_review'})
+    const image=f.get('image')
+    let imagePath=null
+    if (image instanceof File && image.size>0) {
+      if (!['image/jpeg','image/png','image/webp'].includes(image.type) || image.size>5*1024*1024) { setBusy(false); notify(lang==='fr'?'Image invalide (JPG, PNG ou WebP, 5 Mo maximum).':'Choose a JPG, PNG or WebP image up to 5 MB.'); return }
+      const ext=image.type==='image/png'?'png':image.type==='image/webp'?'webp':'jpg'
+      const objectPath=session.user.id+'/'+crypto.randomUUID()+'.'+ext
+      const upload=await supabase.storage.from('product-images').upload(objectPath,image,{contentType:image.type,cacheControl:'3600',upsert:false})
+      if (upload.error) { setBusy(false); notify(upload.error.message); return }
+      imagePath=supabase.storage.from('product-images').getPublicUrl(objectPath).data.publicUrl
+    }
+    const {error}=await supabase.from('products').insert({vendor_id:vendor.id,title:f.get('title'),description:f.get('description'),price_xof:Number(f.get('price_xof')),stock_quantity:Number(f.get('stock_quantity')),category_id:f.get('category_id') || null,image_path:imagePath,status:'pending_review'})
     setBusy(false)
     if (error) notify(error.message); else { notify(t.productPending); setModal(''); await refreshAccount(session) }
   }
@@ -249,6 +268,22 @@ function App() {
     else { notify(status==='published'?t.productPublished:t.success); await refreshAdminQueue(); await refreshMarketplace(); if(session) await refreshAccount(session) }
   }
 
+  const sendAdminMessage = async e => {
+    e.preventDefault()
+    if (!session) { openAuth('login'); return }
+    const body=String(new FormData(e.currentTarget).get('message')||'').trim()
+    if (!body) return
+    setMessageBusy(true)
+    const {error}=await supabase.from('admin_messages').insert({sender_id:session.user.id,recipient_id:adminUserId,body})
+    setMessageBusy(false)
+    if (error) notify(error.message); else { notify(lang==='fr'?'Message envoyé à l’administration.':'Message sent to the admin.'); setModal(''); if(isAdmin) await refreshAdminQueue() }
+  }
+  const replyToUser = async recipientId => {
+    const body=window.prompt(lang==='fr'?'Votre réponse à cet utilisateur :':'Your reply to this user:')
+    if (!body?.trim()) return
+    const {error}=await supabase.from('admin_messages').insert({sender_id:session.user.id,recipient_id:recipientId,body:body.trim()})
+    if (error) notify(error.message); else { notify(lang==='fr'?'Réponse envoyée.':'Reply sent.'); await refreshAdminQueue() }
+  }
   const openAuth = mode => { setAuthMode(mode); setModal('auth') }
   const catLabel = c => t[categoryKeys[c.slug]] || (lang==='fr'?c.name_fr:c.name_en)
   const cartCount = cart.reduce((n,p)=>n+p.qty,0)
@@ -261,6 +296,8 @@ function App() {
         <a href="#categories" onClick={()=>setMobileMenu(false)}>{t.categories}</a>
         <a href="#products" onClick={()=>setMobileMenu(false)}>{t.explore}</a>
         <button className="nav-link" onClick={()=>{setModal('vendor');setMobileMenu(false)}}>{t.vendor}</button>
+        <button className="nav-link" onClick={()=>{setModal('contactAdmin');setMobileMenu(false)}}><MessageCircle size={15}/> {lang==='fr'?'Contacter l’administration':'Message admin'}</button>
+        {isAdmin&&<button className="nav-link admin-nav-link" onClick={()=>{setModal('admin');setMobileMenu(false)}}><ShieldCheck size={15}/> {lang==='fr'?'Administration':'Admin dashboard'}</button>}
       </nav>
       <div className="header-actions">
         <label className="language-select"><Globe2 size={16}/><select value={lang} onChange={e=>setLang(e.target.value)} aria-label={t.language}><option value="en">EN</option><option value="fr">FR</option></select><ChevronDown size={13}/></label>
@@ -297,6 +334,7 @@ function App() {
     <section className="contact-payments" aria-label="Contact and payment details">
       <div className="contact-heading"><span className="section-kicker">{lang==='fr'?'CONTACT & PAIEMENT':'CONTACT & PAYMENT'}</span><h2>{lang==='fr'?'Une question ou un paiement ?':'Need help or making a payment?'}</h2></div>
       <div className="contact-actions">
+        <button type="button" className="contact-action inapp-contact-action" onClick={()=>setModal('contactAdmin')}><span className="contact-symbol"><MessageCircle size={23}/></span><span><b>{lang==='fr'?'Message à l’administration':'Message the admin'}</b><small>{lang==='fr'?'Envoyer un message dans DAUST SHOP':'Send a message inside DAUST SHOP'}</small></span><ArrowRight size={17}/></button>
         <a className="contact-action whatsapp-action" href="https://wa.me/221771038889" target="_blank" rel="noreferrer"><span className="contact-symbol"><img src="https://cdn.simpleicons.org/whatsapp/25D366" alt="WhatsApp logo" style={{width:'100%',height:'100%',objectFit:'contain'}}/></span><span><b>WhatsApp</b><small>+221 77 103 88 89</small></span><ArrowRight size={17}/></a>
         <div className="payment-card">
           <label htmlFor="payment-method">{lang==='fr'?'Choisir un moyen de paiement':'Choose a payment method'}</label>
@@ -323,16 +361,17 @@ function App() {
     {notice&&<div className="toast" role="status">{notice}</div>}
     {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><section className="modal">
       <button className="modal-close" onClick={()=>setModal('')} aria-label={t.close}><X size={20}/></button>
+      {modal==='contactAdmin'&&<><div className="modal-mark"><MessageCircle/></div><div className="section-kicker">DAUST SHOP SUPPORT</div><h2>{lang==='fr'?'Contacter l’administration':'Message the admin'}</h2><p className="modal-sub">{lang==='fr'?'Envoyez votre message directement à l’administrateur.':'Send a private message directly to the DAUST SHOP administrator.'}</p>{!session&&<p className="fine-print">{lang==='fr'?'Connectez-vous pour envoyer un message.':'Sign in to send an in-platform message.'}</p>}<form className="form-stack" onSubmit={sendAdminMessage}><label>{lang==='fr'?'Votre message':'Your message'}<textarea name="message" rows="5" maxLength="3000" required placeholder={lang==='fr'?'Écrivez votre message…':'Write your message…'}/></label><button className="btn btn-orange btn-full" disabled={messageBusy||!session}>{messageBusy?'…':lang==='fr'?'Envoyer le message':'Send message'}<ArrowRight size={16}/></button></form><a className="btn btn-outline btn-full" href="https://wa.me/221771038889" target="_blank" rel="noreferrer"><MessageCircle size={16}/> WhatsApp · +221 77 103 88 89</a></>}
       {modal==='auth'&&<><div className="modal-mark">DS</div><div className="section-kicker">{t.campus}</div><h2>{authMode==='login'?t.welcome:t.join}</h2><p className="modal-sub">{authMode==='login'?t.signIn:t.create}</p><div className="auth-tabs"><button className={authMode==='login'?'tab-active':''} onClick={()=>setAuthMode('login')}>{t.loginTab}</button><button className={authMode==='register'?'tab-active':''} onClick={()=>setAuthMode('register')}>{t.registerTab}</button></div><form onSubmit={submitAuth} className="form-stack">{authMode==='register'&&<><label>{t.fullName}<input name="full_name" required minLength="2"/></label><label>{t.phone}<input name="phone" type="tel" required autoComplete="tel" inputMode="tel" placeholder="+221 77 123 45 67"/></label></>}<label>{t.email}<input name="email" type="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck="false" placeholder="name@gmail.com"/></label><label>{t.password}<input name="password" type="password" required minLength={authMode==='register'?8:1} autoComplete={authMode==='login'?'current-password':'new-password'}/></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':authMode==='login'?t.signIn:t.signUp}<ArrowRight size={16}/></button></form><p className="fine-print">{authMode==='register'?t.passwordRule:t.authHint}</p></>}
 
-      {modal==='vendor'&&<><div className="modal-mark"><Store/></div><div className="section-kicker">SELL ON CAMPUS</div><h2>{t.vendor}</h2><p className="modal-sub">{t.vendorSub}</p>{vendor?<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={17}/>{t.addProduct}</button>}<button className="btn btn-outline btn-full" onClick={()=>setModal('account')}>{t.dashboard}</button></div>:<form onSubmit={submitVendor} className="form-stack"><label>{t.storeName}<input name="store_name" required/></label><label>{t.vendorType}<select name="vendor_type"><option value="student_vendor">{t.studentVendor}</option><option value="cafeteria">{t.cafeteria}</option></select></label><label>{t.description}<textarea name="description" rows="3"/></label><label>{t.phone}<input name="contact_phone" type="tel"/></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':t.apply}<ArrowRight size={16}/></button></form>}</>}
+      {modal==='vendor'&&<><div className="modal-mark"><Store/></div><div className="section-kicker">SELL ON CAMPUS</div><h2>{t.vendor}</h2><p className="modal-sub">{t.vendorSub}</p>{vendor?<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{(vendor.wave_phone||vendor.maxit_phone)&&<span>Payments: {vendor.wave_phone&&'Wave '+vendor.wave_phone} {vendor.maxit_phone&&' · Max it '+vendor.maxit_phone}</span>}{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={17}/>{t.addProduct}</button>}<button className="btn btn-outline btn-full" onClick={()=>setModal('account')}>{t.dashboard}</button></div>:<form onSubmit={submitVendor} className="form-stack"><label>{t.storeName}<input name="store_name" required/></label><label>{t.vendorType}<select name="vendor_type"><option value="student_vendor">{t.studentVendor}</option><option value="cafeteria">{t.cafeteria}</option></select></label><label>{t.description}<textarea name="description" rows="3"/></label><label>{t.phone}<input name="contact_phone" type="tel"/></label><div className="payment-method-fields"><b>{lang==='fr'?'Moyens de paiement (au moins un requis)':'Seller payment methods (at least one required)'}</b><label>Wave phone<input name="wave_phone" type="tel" placeholder="+221 77 123 45 67"/></label><label>Max it phone<input name="maxit_phone" type="tel" placeholder="+221 77 123 45 67"/></label><small>{lang==='fr'?'Vous pouvez utiliser le même numéro ou deux numéros différents.':'You may use the same phone number for both, or separate numbers.'}</small></div><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':t.apply}<ArrowRight size={16}/></button></form>}</>}
 
-      {modal==='addProduct'&&<><div className="section-kicker">SELLER SPACE</div><h2>{t.addProduct}</h2><form onSubmit={submitProduct} className="form-stack"><label>{t.productTitle}<input name="title" required maxLength="100"/></label><label>{t.productDesc}<textarea name="description" rows="3"/></label><div className="form-row"><label>{t.price}<input name="price_xof" type="number" min="0" step="1" required/></label><label>{t.stock}<input name="stock_quantity" type="number" min="0" step="1" required/></label></div><label>{t.category}<select name="category_id"><option value="">—</option>{categories.map(c=><option value={c.id} key={c.id}>{catLabel(c)}</option>)}</select></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':t.publish}<ArrowRight size={16}/></button></form></>}
+      {modal==='addProduct'&&<><div className="section-kicker">SELLER SPACE</div><h2>{t.addProduct}</h2><form onSubmit={submitProduct} className="form-stack"><label>{t.productTitle}<input name="title" required maxLength="100"/></label><label>{t.productDesc}<textarea name="description" rows="3"/></label><label><span><ImagePlus size={15}/> {lang==='fr'?'Photo du produit':'Product photo'}</span><input name="image" type="file" accept="image/jpeg,image/png,image/webp"/></label><small className="fine-print">JPG, PNG or WebP · max 5 MB</small><div className="form-row"><label>{t.price}<input name="price_xof" type="number" min="0" step="1" required/></label><label>{t.stock}<input name="stock_quantity" type="number" min="0" step="1" required/></label></div><label>{t.category}<select name="category_id"><option value="">—</option>{categories.map(c=><option value={c.id} key={c.id}>{catLabel(c)}</option>)}</select></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':t.publish}<ArrowRight size={16}/></button></form></>}
 
       {modal==='cart'&&<><div className="section-kicker">DAUST SHOP</div><h2>{t.cart}</h2>{cart.length===0?<p className="modal-sub">{t.emptyCart}</p>:<><div className="cart-list">{cart.map(item=><div className="cart-row" key={item.id}><div><b>{item.title}</b><small>{money(item.price_xof)} × {item.qty}</small></div><button onClick={()=>setCart(old=>old.filter(x=>x.id!==item.id))}>{t.remove}</button></div>)}</div><div className="cart-total"><span>{t.subtotal}</span><b>{money(cart.reduce((n,p)=>n+Number(p.price_xof)*p.qty,0))}</b></div><button className="btn btn-orange btn-full" disabled>{t.checkout}</button><p className="fine-print">{t.checkoutNote}</p></>}</>}
 
-      {modal==='account'&&<><div className="modal-mark"><UserRound/></div><div className="section-kicker">MY DAUST SHOP</div><h2>{profile?.full_name||session?.user.email}</h2><p className="modal-sub">{session?.user.email}</p>{vendor&&<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={16}/>{t.addProduct}</button>}</div>}<h3 className="mini-heading">{t.myProducts}</h3>{myProducts.length===0?<p className="fine-print">{t.noProductsSub}</p>:myProducts.map(p=><div className="cart-row" key={p.id}><span>{p.title}</span><small>{p.status}</small></div>)}<button className="btn btn-outline btn-full" onClick={()=>setModal('admin')} hidden={!isAdmin}>{t.adminPanel}</button><button className="btn btn-outline btn-full signout-btn" onClick={signOut}><LogOut size={16}/>{t.signOut}</button></>}
-      {modal==='admin'&&isAdmin&&<><div className="modal-mark"><Package/></div><div className="section-kicker">DAUST SHOP</div><h2>{t.reviewQueue}</h2><h3 className="mini-heading">{t.pendingVendors} ({adminVendors.length})</h3>{adminVendors.length===0?<p className="fine-print">{t.noPending}</p>:adminVendors.map(v=><div className="cart-row" key={v.id}><div><b>{v.store_name}</b><small>{v.vendor_type==='cafeteria'?t.cafeteria:t.studentVendor} · {v.contact_phone||''}</small></div><div className="review-actions"><button disabled={busy} onClick={()=>reviewVendor(v.id,'approved')}>{t.approve}</button><button disabled={busy} onClick={()=>reviewVendor(v.id,'rejected')}>{t.reject}</button></div></div>)}<h3 className="mini-heading">{t.pendingProducts} ({adminProducts.length})</h3>{adminProducts.length===0?<p className="fine-print">{t.noPending}</p>:adminProducts.map(p=><div className="cart-row" key={p.id}><div><b>{p.title}</b><small>{p.vendors?.store_name||'DAUST seller'} · {money(p.price_xof)}</small></div><div className="review-actions"><button disabled={busy} onClick={()=>reviewProduct(p.id,'published')}>{t.approve}</button><button disabled={busy} onClick={()=>reviewProduct(p.id,'rejected')}>{t.reject}</button></div></div>)}</>}
+      {modal==='account'&&<><div className="modal-mark"><UserRound/></div><div className="section-kicker">MY DAUST SHOP</div><h2>{profile?.full_name||session?.user.email}</h2><p className="modal-sub">{session?.user.email}</p>{vendor&&<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{(vendor.wave_phone||vendor.maxit_phone)&&<span>Payments: {vendor.wave_phone&&'Wave '+vendor.wave_phone} {vendor.maxit_phone&&' · Max it '+vendor.maxit_phone}</span>}{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={16}/>{t.addProduct}</button>}</div>}<h3 className="mini-heading">{t.myProducts}</h3>{myProducts.length===0?<p className="fine-print">{t.noProductsSub}</p>:myProducts.map(p=><div className="cart-row" key={p.id}><span>{p.title}</span><small>{p.status}</small></div>)}<button className="btn btn-outline btn-full" onClick={()=>setModal('admin')} hidden={!isAdmin}>{t.adminPanel}</button><button className="btn btn-outline btn-full signout-btn" onClick={signOut}><LogOut size={16}/>{t.signOut}</button></>}
+      {modal==='admin'&&isAdmin&&<><div className="modal-mark"><ShieldCheck/></div><div className="section-kicker">PRIVATE ADMIN WORKSPACE</div><h2>{lang==='fr'?'Tableau de bord administrateur':'Administrator dashboard'}</h2><p className="modal-sub">{lang==='fr'?'Vue réservée à l’administration.':'Private management view — only visible to the administrator.'}</p><div className="admin-stats"><div><b>{adminVendors.length}</b><small>{t.pendingVendors}</small></div><div><b>{adminProducts.length}</b><small>{t.pendingProducts}</small></div><div><b>{adminMessages.length}</b><small>{lang==='fr'?'Messages non traités':'Inbox messages'}</small></div></div><h3 className="mini-heading">{t.pendingVendors} ({adminVendors.length})</h3>{adminVendors.length===0?<p className="fine-print">{t.noPending}</p>:adminVendors.map(v=><div className="cart-row" key={v.id}><div><b>{v.store_name}</b><small>{v.vendor_type==='cafeteria'?t.cafeteria:t.studentVendor} · Contact: {v.contact_phone||'—'}<br/>Wave: {v.wave_phone||'—'} · Max it: {v.maxit_phone||'—'}</small></div><div className="review-actions"><button disabled={busy||(!v.wave_phone&&!v.maxit_phone)} onClick={()=>reviewVendor(v.id,'approved')}>{t.approve}</button><button disabled={busy} onClick={()=>reviewVendor(v.id,'rejected')}>{t.reject}</button></div></div>)}<h3 className="mini-heading">{t.pendingProducts} ({adminProducts.length})</h3>{adminProducts.length===0?<p className="fine-print">{t.noPending}</p>:adminProducts.map(p=><div className="cart-row" key={p.id}><div><b>{p.title}</b><small>{p.vendors?.store_name||'DAUST seller'} · {money(p.price_xof)}</small></div><div className="review-actions"><button disabled={busy} onClick={()=>reviewProduct(p.id,'published')}>{t.approve}</button><button disabled={busy} onClick={()=>reviewProduct(p.id,'rejected')}>{t.reject}</button></div></div>)}<h3 className="mini-heading">{lang==='fr'?'Boîte de réception':'Admin inbox'} ({adminMessages.length})</h3>{adminMessages.length===0?<p className="fine-print">{lang==='fr'?'Aucun message.':'No messages yet.'}</p>:adminMessages.map(m=><div className="admin-message-row" key={m.id}><p>{m.body}</p><small>From: {m.sender_id} · {new Date(m.created_at).toLocaleString()}</small><button className="btn btn-outline" onClick={()=>replyToUser(m.sender_id)}>{lang==='fr'?'Répondre':'Reply'}</button></div>)}</>}
     </section></div>}
   </div>
 }
