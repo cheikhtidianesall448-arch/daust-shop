@@ -102,6 +102,7 @@ function App() {
   const [adminMessages,setAdminMessages] = useState([])
   const [userMessages,setUserMessages] = useState([])
   const [messageBusy,setMessageBusy] = useState(false)
+  const [reviewingVendorId,setReviewingVendorId] = useState(null)
   const [editProductId,setEditProductId] = useState(null)
   const seenVendorRequests = useRef(null)
   const previousSellerStatus = useRef(null)
@@ -164,9 +165,8 @@ function App() {
   useEffect(() => {
     if (!session) return
     const timer=window.setInterval(async()=>{
-      if (session.user.app_metadata?.role === 'admin') await refreshAdminQueue()
       await refreshAccount(session)
-    },7000)
+    },10000)
     return ()=>window.clearInterval(timer)
   },[session])
 
@@ -295,25 +295,40 @@ function App() {
   }
 
   const reviewVendor = async (id,status) => {
-    if (!isAdmin || busy) return
-    setBusy(true)
-    const {data:updated,error} = await supabase.from('vendors').update({status}).eq('id',id).eq('status','pending').select('id,owner_id,store_name,status').maybeSingle()
-    if (error || !updated) {
-      setBusy(false)
-      notify(error?.message || (lang==='fr'?'Aucune demande en attente modifiable trouvée.':'No pending application was updated. Refresh the admin dashboard and try again.'))
+    if (!isAdmin || reviewingVendorId) return
+    setReviewingVendorId(id)
+    try {
+      const {data:updated,error} = await supabase
+        .from('vendors')
+        .update({status})
+        .eq('id',id)
+        .eq('status','pending')
+        .select('id,owner_id,store_name,status')
+        .maybeSingle()
+      if (error) throw error
+      if (!updated) {
+        await refreshAdminQueue()
+        notify(lang==='fr'?'Demande introuvable ou déjà traitée. Actualisez la liste.':'This request was not updated. It may already have been processed; the list has been refreshed.')
+        return
+      }
+      const decisionBody=status==='approved'
+        ? `Your seller application for “${updated.store_name}” has been APPROVED. You are officially recognized as a Seller ✅ Your DAUST SHOP seller workspace is now active. You can upload, describe, edit and manage your products from your account. Add your Wave or Max it payment number in your seller dashboard if it is not set yet.`
+        : `Your seller application for “${updated.store_name}” has been REJECTED. Your account remains a regular customer account. You may contact the DAUST SHOP administration if you need clarification.`
+      const messageResult=await supabase.from('admin_messages').insert({sender_id:session.user.id,recipient_id:updated.owner_id,body:decisionBody})
+      if (messageResult.error) {
+        notify((status==='approved'?'Seller approved, but the feedback message could not be sent: ':'Decision saved, but the requester could not be notified: ')+messageResult.error.message)
+      } else {
+        notify(status==='approved'?'Seller approved and requester notified.':'Application rejected and requester notified.')
+      }
+      await refreshMarketplace()
+      await refreshAccount(session)
+    } catch (error) {
+      console.error('Seller decision failed:',error)
+      notify(error?.message || (lang==='fr'?'Échec de la décision. Réessayez.':'The decision could not be saved. Please try again.'))
+    } finally {
+      setReviewingVendorId(null)
       await refreshAdminQueue()
-      return
     }
-    const decisionBody=status==='approved'
-      ? `Your seller application for “${updated.store_name}” has been APPROVED. You are officially recognized as a Seller ✅ Your DAUST SHOP seller workspace is now active. You can upload, describe, edit and manage your products from your account.`
-      : `Your seller application for “${updated.store_name}” has been REJECTED. Your account remains a regular customer account. You may contact the DAUST SHOP administration if you need clarification.`
-    const messageResult=await supabase.from('admin_messages').insert({sender_id:session.user.id,recipient_id:updated.owner_id,body:decisionBody})
-    setBusy(false)
-    if (messageResult.error) notify((status==='approved'?'Seller approved, but the feedback message could not be sent: ':'Decision saved, but the feedback message could not be sent: ')+messageResult.error.message)
-    else notify(status==='approved'?'Seller approved and notified.':'Application rejected and requester notified.')
-    await refreshAdminQueue()
-    await refreshMarketplace()
-    if(session) await refreshAccount(session)
   }
   const reviewProduct = async (id,status) => {
     setBusy(true)
@@ -436,7 +451,7 @@ function App() {
       {modal==='cart'&&<><div className="section-kicker">DAUST SHOP</div><h2>{t.cart}</h2>{cart.length===0?<p className="modal-sub">{t.emptyCart}</p>:<><div className="cart-list">{cart.map(item=><div className="cart-row" key={item.id}><div><b>{item.title}</b><small>{money(item.price_xof)} × {item.qty}</small></div><button onClick={()=>setCart(old=>old.filter(x=>x.id!==item.id))}>{t.remove}</button></div>)}</div><div className="cart-total"><span>{t.subtotal}</span><b>{money(cart.reduce((n,p)=>n+Number(p.price_xof)*p.qty,0))}</b></div><button className="btn btn-orange btn-full" disabled>{t.checkout}</button><p className="fine-print">{t.checkoutNote}</p></>}</>}
 
       {modal==='account'&&<><div className="modal-mark"><UserRound/></div><div className="section-kicker">MY DAUST SHOP</div><h2>{profile?.full_name||session?.user.email}</h2><p className="modal-sub">{session?.user.email}</p>{vendor&&<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{(vendor.wave_phone||vendor.maxit_phone)&&<span>Payments: {vendor.wave_phone&&'Wave '+vendor.wave_phone} {vendor.maxit_phone&&' · Max it '+vendor.maxit_phone}</span>}{(vendor.status==='approved'||vendor.status==='pending')&&<form className="payment-method-fields" onSubmit={saveSellerPayments}><b>Seller payment methods</b><label>Wave phone<input name="wave_phone" type="tel" defaultValue={vendor.wave_phone||''}/></label><label>Max it phone<input name="maxit_phone" type="tel" defaultValue={vendor.maxit_phone||''}/></label><button className="btn btn-outline btn-full">Save payment methods</button></form>}{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={16}/>{t.addProduct}</button>}</div>}<h3 className="mini-heading">{t.myProducts}</h3>{myProducts.length===0?<p className="fine-print">{t.noProductsSub}</p>:myProducts.map(p=><div className="cart-row" key={p.id}><div><b>{p.title}</b><small>{p.status}</small></div>{vendor?.status==='approved'&&<button className="btn btn-outline" onClick={()=>{setEditProductId(p.id);setModal('addProduct')}}>Edit</button>}</div>)}<h3 className="mini-heading">{lang==='fr'?'Messages':'Messages'}</h3>{userMessages.length===0?<p className="fine-print">{lang==='fr'?'Aucun message pour le moment.':'No messages yet.'}</p>:userMessages.map(m=><div className="admin-message-row" key={m.id}><p>{m.body}</p><small>{m.sender_id===session?.user.id?'You':'DAUST SHOP Admin'} · {new Date(m.created_at).toLocaleString()}</small></div>)}<button className="btn btn-outline btn-full" onClick={()=>setModal('contactAdmin')}><MessageCircle size={16}/> {lang==='fr'?'Écrire à l’administration':'Message admin'}</button><button className="btn btn-outline btn-full" onClick={()=>setModal('admin')} hidden={!isAdmin}>{t.adminPanel}</button><button className="btn btn-outline btn-full signout-btn" onClick={signOut}><LogOut size={16}/>{t.signOut}</button></>}
-      {modal==='admin'&&isAdmin&&<><div className="modal-mark"><ShieldCheck/></div><div className="section-kicker">PRIVATE ADMIN WORKSPACE</div><h2>{lang==='fr'?'Tableau de bord administrateur':'Administrator dashboard'}</h2><p className="modal-sub">{lang==='fr'?'Vue réservée à l’administration.':'Private management view — only visible to the administrator.'}</p><div className="admin-stats"><div><b>{adminVendors.length}</b><small>{t.pendingVendors}</small></div><div><b>{adminProducts.length}</b><small>{t.pendingProducts}</small></div><div><b>{adminMessages.length}</b><small>{lang==='fr'?'Messages non traités':'Inbox messages'}</small></div></div><h3 className="mini-heading">{t.pendingVendors} ({adminVendors.length})</h3>{adminVendors.length===0?<p className="fine-print">{t.noPending}</p>:adminVendors.map(v=><div className="cart-row" key={v.id}><div><b>{v.store_name}</b><small>{v.vendor_type==='cafeteria'?t.cafeteria:t.studentVendor} · Contact: {v.contact_phone||'—'}<br/>Wave: {v.wave_phone||'—'} · Max it: {v.maxit_phone||'—'}</small></div><div className="review-actions"><button disabled={busy||(!v.wave_phone&&!v.maxit_phone)} onClick={()=>reviewVendor(v.id,'approved')}>{t.approve}</button><button disabled={busy} onClick={()=>reviewVendor(v.id,'rejected')}>{t.reject}</button></div></div>)}<h3 className="mini-heading">{t.pendingProducts} ({adminProducts.length})</h3>{adminProducts.length===0?<p className="fine-print">{t.noPending}</p>:adminProducts.map(p=><div className="cart-row" key={p.id}><div><b>{p.title}</b><small>{p.vendors?.store_name||'DAUST seller'} · {money(p.price_xof)}</small></div><div className="review-actions"><button disabled={busy} onClick={()=>reviewProduct(p.id,'published')}>{t.approve}</button><button disabled={busy} onClick={()=>reviewProduct(p.id,'rejected')}>{t.reject}</button></div></div>)}<h3 className="mini-heading">{lang==='fr'?'Boîte de réception':'Admin inbox'} ({adminMessages.length})</h3>{adminMessages.length===0?<p className="fine-print">{lang==='fr'?'Aucun message.':'No messages yet.'}</p>:adminMessages.map(m=><div className="admin-message-row" key={m.id}><p>{m.body}</p><small>From: {m.sender?.full_name||m.sender_id} {m.sender?.phone?`· ${m.sender.phone}`:''} · {new Date(m.created_at).toLocaleString()}</small><button className="btn btn-outline" onClick={()=>replyToUser(m.sender_id)}>{lang==='fr'?'Répondre':'Reply'}</button></div>)}</>}
+      {modal==='admin'&&isAdmin&&<><div className="modal-mark"><ShieldCheck/></div><div className="section-kicker">PRIVATE ADMIN WORKSPACE</div><h2>{lang==='fr'?'Tableau de bord administrateur':'Administrator dashboard'}</h2><p className="modal-sub">{lang==='fr'?'Vue réservée à l’administration.':'Private management view — only visible to the administrator.'}</p><div className="admin-stats"><div><b>{adminVendors.length}</b><small>{t.pendingVendors}</small></div><div><b>{adminProducts.length}</b><small>{t.pendingProducts}</small></div><div><b>{adminMessages.length}</b><small>{lang==='fr'?'Messages non traités':'Inbox messages'}</small></div></div><h3 className="mini-heading">{t.pendingVendors} ({adminVendors.length})</h3>{adminVendors.length===0?<p className="fine-print">{t.noPending}</p>:adminVendors.map(v=><div className="cart-row" key={v.id}><div><b>{v.store_name}</b><small>{v.vendor_type==='cafeteria'?t.cafeteria:t.studentVendor} · Contact: {v.contact_phone||'—'}<br/>Wave: {v.wave_phone||'—'} · Max it: {v.maxit_phone||'—'}</small></div><div className="review-actions"><button type="button" disabled={!!reviewingVendorId} onClick={()=>reviewVendor(v.id,'approved')}>{reviewingVendorId===v.id?'Saving…':t.approve}</button><button type="button" disabled={!!reviewingVendorId} onClick={()=>reviewVendor(v.id,'rejected')}>{reviewingVendorId===v.id?'Saving…':t.reject}</button></div></div>)}<h3 className="mini-heading">{t.pendingProducts} ({adminProducts.length})</h3>{adminProducts.length===0?<p className="fine-print">{t.noPending}</p>:adminProducts.map(p=><div className="cart-row" key={p.id}><div><b>{p.title}</b><small>{p.vendors?.store_name||'DAUST seller'} · {money(p.price_xof)}</small></div><div className="review-actions"><button disabled={busy} onClick={()=>reviewProduct(p.id,'published')}>{t.approve}</button><button disabled={busy} onClick={()=>reviewProduct(p.id,'rejected')}>{t.reject}</button></div></div>)}<h3 className="mini-heading">{lang==='fr'?'Boîte de réception':'Admin inbox'} ({adminMessages.length})</h3>{adminMessages.length===0?<p className="fine-print">{lang==='fr'?'Aucun message.':'No messages yet.'}</p>:adminMessages.map(m=><div className="admin-message-row" key={m.id}><p>{m.body}</p><small>From: {m.sender?.full_name||m.sender_id} {m.sender?.phone?`· ${m.sender.phone}`:''} · {new Date(m.created_at).toLocaleString()}</small><button className="btn btn-outline" onClick={()=>replyToUser(m.sender_id)}>{lang==='fr'?'Répondre':'Reply'}</button></div>)}</>}
     </section></div>}
   </div>
 }
