@@ -1,40 +1,41 @@
 # DAUST SHOP — Campus Marketplace
 
-A bilingual marketplace for the DAUST community. English is the default language; French is also available.
+A responsive bilingual campus marketplace for the DAUST community. English is the default language; French is also available.
 
-## First-release features
+## Current application features
 
-- Responsive storefront with category browsing and product search
-- Supabase email/password registration and sign-in
-- Automatic profile creation on signup
-- Favorites for signed-in users
-- Seller applications (student seller or cafeteria)
-- Seller product submission for review
-- Local basket interface (checkout is not connected yet)
-- Row Level Security remains enabled on the Supabase tables
+- Responsive storefront, category browsing, product search and favorites
+- Supabase email/password registration and sign-in, with profile and phone-number validation
+- Seller applications for student vendors and cafeterias
+- Seller dashboard for product creation, editing, image replacement, stock and payment details
+- Admin-only seller and product review queues, with in-platform admin messaging
+- Basket with quantity controls and seller-grouped checkout
+- Server-authoritative order snapshots: product names, prices, totals, seller payment details and stock are verified in Postgres
+- Wave and Orange Money / Max it payment instructions, customer payment declaration and seller confirmation
+- Separate payment and fulfilment statuses: pending, confirmed, preparing, ready for collection, shipped, completed and cancelled
+- Realtime refresh for marketplace products, account orders, seller orders and account messages
+- Supabase Row Level Security and database-enforced ownership/status transitions
 
 ## Technology
 
-- React + Vite
-- Supabase Auth and Postgres
+- React 19 + Vite
+- Supabase Auth, Postgres, Storage and Realtime
 - @supabase/supabase-js
 
-The frontend uses the DAUST SHOP project's publishable key. This key is designed for browser use; database access is restricted by Row Level Security. Never put a Supabase secret/service-role key in this repository.
+The frontend uses the project's publishable key. This key is intended for browser use; database access must remain restricted by Row Level Security. Never put a Supabase secret or service-role key in this repository.
 
 ## Run locally
 
-1. Install Node.js LTS.
+1. Install Node.js.
 2. Clone this repository.
 3. In the project folder, run:
 
-   ```bash
    npm install
    npm run dev
-   ```
 
-4. Open the local address printed by Vite (usually http://localhost:5173).
+4. Open the local address printed by Vite.
 
-The DAUST SHOP Supabase connection is configured in src/lib/supabase.js. Optional local overrides can be placed in .env.local using the variable names in .env.example.
+The Supabase connection is configured in src/lib/supabase.js. Optional local overrides can be placed in .env.local using the variable names in .env.example.
 
 ## Supabase project
 
@@ -42,14 +43,16 @@ Project ref: rpadbieleciccwkzruyb
 
 Dashboard: https://supabase.com/dashboard/project/rpadbieleciccwkzruyb
 
-## Current limitations
+Database migrations are stored in supabase/migrations. Apply new migrations to the intended Supabase project before deploying frontend code that depends on their schema.
 
-- Checkout, order records, payment collection, product image uploads, and admin approval screens are not part of this first release yet.
-- Vendor applications and products remain pending until approved by an administrator.
-- The repository is private. A public GitHub Pages URL is not available on GitHub Free for a private repository; hosting must be selected before publishing.
+## Important operational notes
+
+- Mobile-money app handoff opens the relevant app/store destination; it does not automatically verify a transfer. A seller's confirmation records the payment as received. Automatic payment verification requires an official provider integration.
+- The current fulfilment flow supports seller confirmation, preparation, collection/shipping and customer completion. It does not include a courier network or automatic delivery pricing.
+- Multi-seller checkouts create one independent order per seller. If one seller's order fails, already-created seller orders remain visible and are not silently discarded.
+- Realtime subscriptions require the relevant tables to be included in the supabase_realtime publication and authorized by RLS.
+- Before production launch, complete a real-device checkout test with separate buyer, seller and administrator accounts. Enable Supabase leaked-password protection and review the database Security/Performance Advisors.
 
 ## Build
 
-```bash
-npm run build
-```
+   npm run build
