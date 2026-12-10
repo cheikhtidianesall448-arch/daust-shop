@@ -111,6 +111,7 @@ function App() {
   const [replaceProductImage,setReplaceProductImage] = useState(false)
   const seenVendorRequests = useRef(null)
   const previousSellerStatus = useRef(null)
+  const seenCustomerOrderStatuses = useRef(null)
   const adminUserId = 'd5c19abf-e77d-4d1c-ac09-d737b10de26c'
   const isAdmin = session?.user?.app_metadata?.role === 'admin'
 
@@ -205,6 +206,21 @@ function App() {
     }
     previousSellerStatus.current=vendor.status
   },[vendor?.status])
+
+  useEffect(() => {
+    const current = new Map(customerOrders.map(order=>[order.id,order.payment_status]))
+    if (seenCustomerOrderStatuses.current === null) {
+      seenCustomerOrderStatuses.current = current
+      return
+    }
+    customerOrders.forEach(order => {
+      const previous = seenCustomerOrderStatuses.current.get(order.id)
+      if (previous && previous !== 'received' && order.payment_status === 'received') {
+        notify(`${t.paymentReceived} — ${t.chooseCompanyThanks} ${order.company_name}!`)
+      }
+    })
+    seenCustomerOrderStatuses.current = current
+  },[customerOrders,lang])
 
   const visibleProducts = useMemo(() => products.filter(p => {
     const term = search.trim().toLowerCase()
