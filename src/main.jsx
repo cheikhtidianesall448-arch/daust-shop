@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Search, ShoppingBag, Heart, UserRound, Store, Plus, Menu, X, ArrowRight, BookOpen, Laptop, Utensils, Shirt, Wrench, Grid2X2, LogOut, Package, Globe2, ChevronDown, SlidersHorizontal, ShieldCheck, MessageCircle, ImagePlus } from 'lucide-react'
 import { supabase } from './lib/supabase'
@@ -102,6 +102,9 @@ function App() {
   const [adminMessages,setAdminMessages] = useState([])
   const [userMessages,setUserMessages] = useState([])
   const [messageBusy,setMessageBusy] = useState(false)
+  const [editProductId,setEditProductId] = useState(null)
+  const seenVendorRequests = useRef(null)
+  const previousSellerStatus = useRef(null)
   const adminUserId = 'd5c19abf-e77d-4d1c-ac09-d737b10de26c'
   const isAdmin = session?.user?.app_metadata?.role === 'admin'
 
@@ -157,6 +160,33 @@ function App() {
     })
     return () => { alive=false; subscription.unsubscribe() }
   }, [])
+
+  useEffect(() => {
+    if (!session) return
+    const timer=window.setInterval(async()=>{
+      if (session.user.app_metadata?.role === 'admin') await refreshAdminQueue()
+      await refreshAccount(session)
+    },7000)
+    return ()=>window.clearInterval(timer)
+  },[session])
+
+  useEffect(() => {
+    if (!isAdmin) { seenVendorRequests.current=null; return }
+    const ids=adminVendors.map(v=>v.id).sort()
+    if (seenVendorRequests.current===null) { seenVendorRequests.current=ids; return }
+    const added=ids.filter(id=>!seenVendorRequests.current.includes(id))
+    if (added.length) notify(added.length===1?'New seller application received.':'New seller applications received.')
+    seenVendorRequests.current=ids
+  },[adminVendors,isAdmin])
+
+  useEffect(() => {
+    if (!vendor) { previousSellerStatus.current=null; return }
+    if (previousSellerStatus.current && previousSellerStatus.current!==vendor.status) {
+      if (vendor.status==='approved') notify('You are officially recognized as a Seller ✅ Your seller workspace is now active.')
+      if (vendor.status==='rejected') notify('Your seller application was not approved. Please check your messages for details.')
+    }
+    previousSellerStatus.current=vendor.status
+  },[vendor?.status])
 
   const visibleProducts = useMemo(() => products.filter(p => {
     const term = search.trim().toLowerCase()
@@ -253,17 +283,37 @@ function App() {
       if (upload.error) { setBusy(false); notify(upload.error.message); return }
       imagePath=supabase.storage.from('product-images').getPublicUrl(objectPath).data.publicUrl
     }
-    const {error}=await supabase.from('products').insert({vendor_id:vendor.id,title:f.get('title'),description:f.get('description'),price_xof:Number(f.get('price_xof')),stock_quantity:Number(f.get('stock_quantity')),category_id:f.get('category_id') || null,image_path:imagePath,status:'pending_review'})
+    const payload={vendor_id:vendor.id,title:f.get('title'),description:f.get('description'),price_xof:Number(f.get('price_xof')),stock_quantity:Number(f.get('stock_quantity')),category_id:f.get('category_id') || null,status:'pending_review'}
+    if (imagePath) payload.image_path=imagePath
+    const result=editProductId
+      ? await supabase.from('products').update(payload).eq('id',editProductId).select('id').maybeSingle()
+      : await supabase.from('products').insert({...payload,image_path:imagePath}).select('id').maybeSingle()
     setBusy(false)
-    if (error) notify(error.message); else { notify(t.productPending); setModal(''); await refreshAccount(session) }
+    if (result.error) notify(result.error.message)
+    else if (!result.data) notify(lang==='fr'?'Produit introuvable ou modification non autorisée.':'Product not found or editing is not permitted.')
+    else { notify(editProductId?(lang==='fr'?'Produit modifié et renvoyé en validation.':'Product updated and resubmitted for review.'):t.productPending); setEditProductId(null); setModal(''); await refreshAccount(session) }
   }
 
   const reviewVendor = async (id,status) => {
+    if (!isAdmin || busy) return
     setBusy(true)
-    const {error} = await supabase.from('vendors').update({status}).eq('id',id)
+    const {data:updated,error} = await supabase.from('vendors').update({status}).eq('id',id).eq('status','pending').select('id,owner_id,store_name,status').maybeSingle()
+    if (error || !updated) {
+      setBusy(false)
+      notify(error?.message || (lang==='fr'?'Aucune demande en attente modifiable trouvée.':'No pending application was updated. Refresh the admin dashboard and try again.'))
+      await refreshAdminQueue()
+      return
+    }
+    const decisionBody=status==='approved'
+      ? `Your seller application for “${updated.store_name}” has been APPROVED. You are officially recognized as a Seller ✅ Your DAUST SHOP seller workspace is now active. You can upload, describe, edit and manage your products from your account.`
+      : `Your seller application for “${updated.store_name}” has been REJECTED. Your account remains a regular customer account. You may contact the DAUST SHOP administration if you need clarification.`
+    const messageResult=await supabase.from('admin_messages').insert({sender_id:session.user.id,recipient_id:updated.owner_id,body:decisionBody})
     setBusy(false)
-    if (error) notify(error.message || t.actionFailed)
-    else { notify(status==='approved'?t.vendorApproved:t.success); await refreshAdminQueue(); await refreshMarketplace(); if(session) await refreshAccount(session) }
+    if (messageResult.error) notify((status==='approved'?'Seller approved, but the feedback message could not be sent: ':'Decision saved, but the feedback message could not be sent: ')+messageResult.error.message)
+    else notify(status==='approved'?'Seller approved and notified.':'Application rejected and requester notified.')
+    await refreshAdminQueue()
+    await refreshMarketplace()
+    if(session) await refreshAccount(session)
   }
   const reviewProduct = async (id,status) => {
     setBusy(true)
