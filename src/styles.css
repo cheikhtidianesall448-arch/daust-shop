@@ -108,9 +108,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .brand{display:flex;align-items:center;gap:12px;line-height:1;text-decoration:none;min-width:0}
 .brand-mark{width:50px;height:50px;border-radius:14px;background:#123f5b;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:1px;position:relative;flex:0 0 50px;color:#fff;font-family:Manrope,sans-serif;font-size:22px;font-weight:800;letter-spacing:-1.5px;line-height:1;padding:0;overflow:hidden}
 .brand-mark>span,.brand-mark>b{display:block;position:static;line-height:1;margin:0;padding:0}.brand-mark>b{color:#f28b36;font-size:22px;font-weight:800}
-.brand-name{display:flex;flex-direction:column;gap:4px;color:var(--navy);font-family:Manrope,sans-serif;font-size:17px;font-weight:800;letter-spacing:.1px;white-space:nowrap}
+.brand-name{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;justify-content:start;align-items:center;column-gap:4px;row-gap:4px;color:var(--navy);font-family:Manrope,sans-serif;font-size:17px;font-weight:800;letter-spacing:.1px;white-space:nowrap}
 .brand-name>b{color:var(--orange);display:inline}
-.brand-name small{font-family:'DM Sans',sans-serif;font-size:10px;letter-spacing:.8px;color:#83909a;font-weight:500}
+.brand-name small{grid-column:1/-1;font-family:'DM Sans',sans-serif;font-size:10px;letter-spacing:.8px;color:#83909a;font-weight:500}
 .footer-brand .brand-mark{width:34px;height:34px;flex-basis:34px;border-radius:10px;font-size:16px}
 .footer-brand .brand-mark>b{font-size:14px;left:13px;top:22px}
 .footer-brand .brand-name{font-size:12px}
