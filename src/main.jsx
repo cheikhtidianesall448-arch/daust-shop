@@ -77,6 +77,24 @@ function App() {
   const [mobileMenu,setMobileMenu] = useState(false)
   const [paymentMethod,setPaymentMethod] = useState('wave')
   const paymentNumber = '+221 77 103 88 89'
+  const paymentAppLinks = {
+    wave: {
+      android: 'https://play.google.com/store/apps/details?id=com.wave.personal',
+      ios: 'https://apps.apple.com/sn/app/wave-mobile-money/id1523884528',
+      desktop: 'https://www.wave.com/'
+    },
+    orange: {
+      android: 'https://play.google.com/store/apps/details?id=com.orange.mobile.orangemoney',
+      ios: 'https://apps.apple.com/sn/app/orange-money-senegal/id1447224280',
+      desktop: 'https://www.orange.sn/orange-money-app'
+    }
+  }
+  const openPaymentApp = method => {
+    setPaymentMethod(method)
+    const ua = navigator.userAgent || ''
+    const platform = /iPhone|iPad|iPod/i.test(ua) ? 'ios' : /Android/i.test(ua) ? 'android' : 'desktop'
+    if (platform !== 'desktop') window.location.assign(paymentAppLinks[method][platform])
+  }
   const copyPaymentNumber = async () => { try { await navigator.clipboard.writeText(paymentNumber); notify(lang==='fr'?'Numéro copié.':'Number copied.') } catch { notify(paymentNumber) } }
   const [adminVendors,setAdminVendors] = useState([])
   const [adminProducts,setAdminProducts] = useState([])
@@ -281,7 +299,7 @@ function App() {
         <a className="contact-action whatsapp-action" href="https://wa.me/221771038889" target="_blank" rel="noreferrer"><span className="contact-symbol">◉</span><span><b>WhatsApp</b><small>+221 77 103 88 89</small></span><ArrowRight size={17}/></a>
         <div className="payment-card">
           <label htmlFor="payment-method">{lang==='fr'?'Choisir un moyen de paiement':'Choose a payment method'}</label>
-          <select id="payment-method" value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}>
+          <select id="payment-method" value={paymentMethod} onChange={e=>openPaymentApp(e.target.value)}>
             <option value="wave">Wave</option><option value="orange">Orange Money</option>
           </select>
           <div className="payment-recipient"><b>{paymentMethod==='wave'?'Wave':'Orange Money'}</b><strong>{paymentNumber}</strong><button type="button" onClick={copyPaymentNumber}>{lang==='fr'?'Copier le numéro':'Copy number'}</button></div>
@@ -289,8 +307,14 @@ function App() {
         </div>
       </div>
       <div className="mobile-payment-apps">
-        <a href="https://play.google.com/store/apps/details?id=com.wave.personal" target="_blank" rel="noreferrer"><b>Wave</b><small>{lang==='fr'?'Ouvrir / installer l’application':'Open / get the app'}</small></a>
-        <a href="https://www.orange.sn/orange-money-app" target="_blank" rel="noreferrer"><b>Orange Money</b><small>{lang==='fr'?'Ouvrir / installer l’application':'Open / get the app'}</small></a>
+        <a className="payment-app-link wave-app-link" href={paymentAppLinks.wave.desktop} onClick={e=>{e.preventDefault();openPaymentApp('wave')}}>
+          <span className="payment-brand-icon wave-brand-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#1D9BF0"/><path d="M8 22c4-7 8-7 12 0s8 7 12 0" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round"/><path d="M12 16c3-4 5-4 8 0s5 4 8 0" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"/></svg></span>
+          <span><b>Wave</b><small>{lang==='fr'?'Ouvrir l’application':'Open mobile app'}</small></span><ArrowRight size={16}/>
+        </a>
+        <a className="payment-app-link orange-app-link" href={paymentAppLinks.orange.desktop} onClick={e=>{e.preventDefault();openPaymentApp('orange')}}>
+          <span className="payment-brand-icon orange-brand-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#F58220"/><circle cx="20" cy="20" r="10" fill="none" stroke="#fff" strokeWidth="4"/><circle cx="20" cy="20" r="3" fill="#fff"/></svg></span>
+          <span><b>Orange Money</b><small>{lang==='fr'?'Ouvrir l’application':'Open mobile app'}</small></span><ArrowRight size={16}/>
+        </a>
       </div>
     </section>
     <footer className="footer"><a className="brand footer-brand" href="#home"><span className="brand-mark">D<span>S</span></span><span className="brand-name">DAUST <b>SHOP</b><small>Campus marketplace</small></span></a><span>© {new Date().getFullYear()} DAUST SHOP · {t.campusOnly}</span><a href="#home">Back to top ↑</a></footer>
