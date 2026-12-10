@@ -156,3 +156,42 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .admin-stats>div{min-width:0}
 .admin-stats b{overflow-wrap:anywhere}
 @media(max-width:430px){.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-stats>div:last-child:nth-child(odd){grid-column:1/-1}}
+
+/* Marketplace conversations, verified reviews and dispute workspace */
+.product-rating{display:block;margin-top:4px;color:#b7791f;font-size:11px;font-weight:750}
+.product-contact-btn{margin-top:10px;min-height:38px}
+.marketplace-chat-layout{display:grid;grid-template-columns:minmax(150px,.72fr) minmax(0,1.5fr);gap:14px;min-height:390px;max-height:64vh}
+.conversation-list{display:flex;flex-direction:column;gap:7px;overflow:auto;padding-right:4px}
+.conversation-item{display:flex;flex-direction:column;gap:5px;text-align:left;padding:12px;border:1px solid #e5e9e7;border-radius:12px;background:#fff;color:var(--navy);cursor:pointer}
+.conversation-item.active{border-color:#d28a35;background:#fff8ed}
+.conversation-item b{font-size:13px}
+.conversation-item small,.conversation-heading small{font-size:10px;color:#71818a}
+.conversation-panel{display:flex;flex-direction:column;min-width:0;border:1px solid #e7ebe8;border-radius:14px;overflow:hidden;background:#fbfcfb}
+.conversation-heading{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-bottom:1px solid #e7ebe8;background:#fff}
+.conversation-thread{display:flex;flex:1;flex-direction:column;gap:9px;overflow:auto;padding:14px;min-height:170px}
+.chat-bubble{max-width:86%;padding:10px 12px;border-radius:13px;overflow-wrap:anywhere}
+.chat-bubble p{margin:0;font-size:13px;white-space:pre-wrap}
+.chat-bubble small{display:block;margin-top:5px;font-size:9px;opacity:.7}
+.chat-bubble.mine{align-self:flex-end;background:#e9f4ed;color:#173f30;border-bottom-right-radius:4px}
+.chat-bubble.theirs{align-self:flex-start;background:#fff;border:1px solid #e7ebe8;color:var(--navy);border-bottom-left-radius:4px}
+.chat-compose{display:flex;gap:8px;align-items:flex-end;padding:10px;border-top:1px solid #e7ebe8;background:#fff}
+.chat-compose textarea{flex:1;min-width:0;resize:vertical;min-height:42px;max-height:110px;border:1px solid #dce4df;border-radius:10px;padding:10px;font:inherit;font-size:13px}
+.chat-compose .btn{min-height:42px;white-space:nowrap}
+.empty-chat{display:grid;place-content:center;justify-items:center;gap:10px;height:100%;padding:25px;text-align:center;color:#7a8881}
+.order-extra-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.order-extra-actions .btn{font-size:11px;padding:8px 10px}
+.dispute-admin-card{display:flex;flex-direction:column;gap:9px}
+.dispute-admin-card>div{display:flex;flex-direction:column;gap:4px}
+.dispute-admin-card .admin-reply-form{display:grid;gap:8px}
+.dispute-admin-card .admin-reply-form label{display:grid;gap:5px;font-size:12px}
+.dispute-admin-card .admin-reply-form select,.dispute-admin-card .admin-reply-form textarea{width:100%;border:1px solid #dce4df;border-radius:9px;padding:9px;font:inherit;font-size:12px;background:#fff}
+@media(max-width:620px){
+ .marketplace-chat-layout{grid-template-columns:1fr;grid-template-rows:auto minmax(260px,1fr);max-height:68vh}
+ .conversation-list{flex-direction:row;max-height:90px;overflow-x:auto;overflow-y:hidden}
+ .conversation-item{min-width:145px}
+ .conversation-panel{min-height:300px}
+ .chat-compose{align-items:stretch;flex-direction:column}
+ .chat-compose .btn{width:100%}
+ .order-extra-actions{flex-direction:column}
+ .order-extra-actions .btn{width:100%}
+}
