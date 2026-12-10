@@ -6,7 +6,7 @@ import './styles.css'
 
 const copy = {
   en: {
-    campus:'THE CAMPUS MARKETPLACE', hero:'Everything campus.\nAll in one place.', heroSub:'Discover student essentials, food, services and great finds from the DAUST community.',
+    campus:'THE CAMPUS MARKETPLACE', hero:'Everything on campus.\nAll in one place.', heroSub:'Discover student essentials, food, services and great finds from the DAUST community.',
     search:'Search products, food, books...', explore:'Explore the marketplace', categories:'Shop by category', featured:'Fresh finds for campus life',
     all:'All items', books:'Books & Study Supplies', electronics:'Electronics', clothing:'Clothing & Accessories', food:'Food & Drinks', services:'Services', other:'Other',
     signIn:'Sign in', signUp:'Create account', signOut:'Sign out', email:'Email address', password:'Password', fullName:'Full name', phone:'Phone number (required)',
