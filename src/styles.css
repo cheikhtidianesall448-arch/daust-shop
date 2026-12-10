@@ -3,3 +3,19 @@
 @media(max-width:1050px){.header{padding:0 5%}.hero{padding-left:7%;padding-right:7%}.content-section{padding-left:7%;padding-right:7%}.search-section{padding:0 7%}.category-grid{grid-template-columns:repeat(3,1fr)}.product-grid{grid-template-columns:repeat(3,1fr)}.seller-banner{margin-left:7%;margin-right:7%}.nav{gap:20px}}
 @media(max-width:700px){.topline{padding:0 5%;font-size:8px}.topline-right{display:none}.header{height:68px;padding:0 5%}.brand-mark{width:35px;height:35px}.brand-name{font-size:12px}.header-actions{gap:7px}.account-btn span{display:none}.account-btn{padding:9px}.mobile-toggle{display:grid}.nav{display:none;position:absolute;top:68px;left:0;right:0;background:white;padding:18px 6%;box-shadow:0 12px 20px #102a4314;align-items:flex-start;flex-direction:column;gap:12px}.nav-open{display:flex}.hero{padding:54px 7% 30px;grid-template-columns:1fr;min-height:auto}.hero h1{font-size:47px}.hero-copy>p{font-size:12px}.hero-art{height:280px;margin-top:15px}.art-card{height:220px;width:200px}.art-orbit{width:260px;height:260px}.orbit-two{width:210px;height:210px}.float-tag-one{left:2px;top:30px}.float-tag-two{right:0;bottom:24px}.search-section{padding:0 5%}.search-box{height:56px;padding-left:13px;gap:8px}.search-box input{font-size:10px}.search-box button{padding:12px;font-size:9px}.search-caption{font-size:7px}.content-section{padding:52px 5% 20px}.section-heading h2{font-size:21px}.section-note{display:none}.category-grid{grid-template-columns:repeat(2,1fr);gap:9px}.category-tile{min-height:112px;padding:13px}.product-grid{grid-template-columns:repeat(2,1fr);gap:10px}.product-image{height:140px}.product-info{padding:12px}.product-info h3{font-size:12px}.product-bottom b{font-size:10px}.seller-banner{margin:35px 5% 50px;padding:22px;flex-wrap:wrap;gap:14px}.seller-banner>div:nth-child(2){min-width:calc(100% - 70px)}.seller-banner .btn{width:100%}.footer{padding:22px 5%;gap:12px;flex-wrap:wrap}.footer>span{order:3;width:100%}.modal{padding:30px 23px 25px}.modal h2{font-size:21px}}
 @media(max-width:390px){.language-select{gap:2px}.header-actions{gap:3px}.hero h1{font-size:40px}.product-image{height:120px}.product-info{padding:10px}.product-description{font-size:9px}}
+
+/* Clearer form typography and accessible controls */
+.modal { width:min(100%,480px); padding:38px 40px 32px; }
+.modal h2 { font-size:26px; line-height:1.25; }
+.modal-sub { font-size:13px; line-height:1.7; }
+.form-stack { gap:16px; }
+.form-stack label { font-size:12px; gap:8px; }
+.form-stack input,.form-stack select,.form-stack textarea { min-height:46px; padding:13px 14px; font-size:14px; }
+.auth-tabs button { font-size:13px; padding:14px; }
+.fine-print { font-size:11px; line-height:1.65; }
+.btn { font-size:12px; }
+@media(max-width:700px) {
+  .modal { padding:34px 22px 26px; }
+  .modal h2 { font-size:23px; }
+  .form-stack input,.form-stack select,.form-stack textarea { font-size:16px; }
+}
