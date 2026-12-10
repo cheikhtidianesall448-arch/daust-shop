@@ -513,7 +513,7 @@ function App() {
   return <div className="app-shell">
     <div className="topline"><span>{t.campus}</span><span className="topline-right"><Globe2 size={13}/>{t.campusOnly}</span></div>
     <header className="header">
-      <a className="brand" href="#home" aria-label="DAUST SHOP home"><img className="brand-logo" src={`${import.meta.env.BASE_URL}daust-shop-logo.svg`} alt="DAUST SHOP"/></a>
+      <a className="brand" href="#home" aria-label="DAUST SHOP home"><svg className="brand-logo" viewBox="0 0 310 64" role="img" aria-label="DS DAUST SHOP" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="2" width="60" height="60" rx="13" fill="#102a43"/><path d="M15 12h15c13 0 20 7 20 19s-7 20-20 20H15V12zm11 9v21h4c7 0 10-4 10-11s-3-10-10-10h-4z" fill="#fff"/><path d="M47 34c-2-3-5-4-10-4-7 0-11 4-11 9 0 6 5 9 12 9 3 0 6-1 8-2v-7c-2 2-4 2-7 2-2 0-4-1-4-2s2-2 4-2c3 0 6 1 8 3v-6z" fill="#f28b36"/><text x="75" y="41" fill="#102a43" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="900" font-style="italic" letter-spacing="-1.8">DAUST</text><text x="179" y="41" fill="#f28b36" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="900" font-style="italic" letter-spacing="-1.8">SHOP</text></svg></a>
       <nav className={mobileMenu?'nav nav-open':'nav'}>
         <a href="#categories" onClick={()=>setMobileMenu(false)}>{t.categories}</a>
         <a href="#products" onClick={()=>setMobileMenu(false)}>{t.explore}</a>
@@ -560,7 +560,7 @@ function App() {
         <button type="button" className="contact-action inapp-contact-action" onClick={()=>setModal('contactAdmin')}><span className="contact-symbol"><MessageCircle size={23}/></span><span><b>Inbox</b><small>{lang==='fr'?'Messagerie privée dans DAUST SHOP':'Private in-platform messages'}</small></span><ArrowRight size={17}/></button>
       </div>
     </section>
-    <footer className="footer"><a className="brand footer-brand" href="#home" aria-label="DAUST SHOP home"><img className="brand-logo" src={`${import.meta.env.BASE_URL}daust-shop-logo.svg`} alt="DAUST SHOP"/></a><span>© {new Date().getFullYear()} DAUST SHOP · {t.campusOnly}</span><a href="#home">Back to top ↑</a></footer>
+    <footer className="footer"><a className="brand footer-brand" href="#home" aria-label="DAUST SHOP home"><svg className="brand-logo" viewBox="0 0 310 64" role="img" aria-label="DS DAUST SHOP" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="2" width="60" height="60" rx="13" fill="#102a43"/><path d="M15 12h15c13 0 20 7 20 19s-7 20-20 20H15V12zm11 9v21h4c7 0 10-4 10-11s-3-10-10-10h-4z" fill="#fff"/><path d="M47 34c-2-3-5-4-10-4-7 0-11 4-11 9 0 6 5 9 12 9 3 0 6-1 8-2v-7c-2 2-4 2-7 2-2 0-4-1-4-2s2-2 4-2c3 0 6 1 8 3v-6z" fill="#f28b36"/><text x="75" y="41" fill="#102a43" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="900" font-style="italic" letter-spacing="-1.8">DAUST</text><text x="179" y="41" fill="#f28b36" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="900" font-style="italic" letter-spacing="-1.8">SHOP</text></svg></a><span>© {new Date().getFullYear()} DAUST SHOP · {t.campusOnly}</span><a href="#home">Back to top ↑</a></footer>
 
     {notice&&<div className="toast" role="status">{notice}</div>}
     {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><section className="modal">
