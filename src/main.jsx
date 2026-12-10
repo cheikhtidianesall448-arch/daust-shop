@@ -75,7 +75,6 @@ function App() {
   const [notice,setNotice] = useState('')
   const [busy,setBusy] = useState(false)
   const [mobileMenu,setMobileMenu] = useState(false)
-  const [replyDrafts,setReplyDrafts] = useState({})
   const paymentAppLinks = {
     wave: {
       android: 'https://play.google.com/store/apps/details?id=com.wave.personal',
