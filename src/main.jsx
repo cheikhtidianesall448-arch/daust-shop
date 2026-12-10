@@ -313,7 +313,7 @@ function App() {
           <span><b>Wave</b><small>{lang==='fr'?'Ouvrir l’application':'Open mobile app'}</small></span><ArrowRight size={16}/>
         </a>
         <a className="payment-app-link orange-app-link" href={paymentAppLinks.orange.desktop} onClick={e=>{e.preventDefault();openPaymentApp('orange')}}>
-          <span className="payment-brand-icon orange-brand-icon"><img src="https://play-lh.googleusercontent.com/MXctfIs4JTG8rSwk1eUNCXlAxId6E9NCZDwywO9HGmvcJgnAiIEcQ3sqKqIWSIOHpdG2-TXTh8JVWyaPVJ1mDuw%3Dw240-h480" alt="Official Max it app icon"/></span>
+          <span className="payment-brand-icon orange-brand-icon"><img src="https://play-lh.googleusercontent.com/MXctfIs4JTG8rSwk1eUNCXlAxId6E9NCZDwywO9HGmvcJgnAiIEcQ3sqKqIWSIOHpdG2-TXTh8JVWyaPVJ1mDuw%3Dw240-h480" alt="Official Max it app icon" style={{width:'100%',height:'100%',objectFit:'cover'}}/></span>
           <span><b>Max it · Orange Money</b><small>{lang==='fr'?'Ouvrir Max it':'Open Max it app'}</small></span><ArrowRight size={16}/>
         </a>
       </div>
