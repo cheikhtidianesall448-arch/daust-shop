@@ -106,8 +106,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .app-shell{background:rgba(251,250,247,.86)}
 .topline{background:#123f5b;color:#e4edf3}
 .brand{display:flex;align-items:center;gap:12px;line-height:1;text-decoration:none;min-width:0}
-.brand-mark{width:50px;height:50px;border-radius:14px;background:#123f5b;display:grid;grid-template-rows:1fr 1fr;place-items:center;align-content:center;position:relative;flex:0 0 50px;color:#fff;font-family:Manrope,sans-serif;font-size:21px;font-weight:800;letter-spacing:-1px;line-height:.78;padding:7px 0 6px;overflow:hidden}
-.brand-mark>span,.brand-mark>b{display:block;position:static;line-height:.78;margin:0;padding:0}.brand-mark>b{color:#f28b36;font-size:21px;font-weight:800}
+.brand-mark{width:50px;height:50px;border-radius:14px;background:#123f5b;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:1px;position:relative;flex:0 0 50px;color:#fff;font-family:Manrope,sans-serif;font-size:22px;font-weight:800;letter-spacing:-1.5px;line-height:1;padding:0;overflow:hidden}
+.brand-mark>span,.brand-mark>b{display:block;position:static;line-height:1;margin:0;padding:0}.brand-mark>b{color:#f28b36;font-size:22px;font-weight:800}
 .brand-name{display:flex;flex-direction:column;gap:4px;color:var(--navy);font-family:Manrope,sans-serif;font-size:17px;font-weight:800;letter-spacing:.1px;white-space:nowrap}
 .brand-name>b{color:var(--orange);display:inline}
 .brand-name small{font-family:'DM Sans',sans-serif;font-size:10px;letter-spacing:.8px;color:#83909a;font-weight:500}
@@ -115,4 +115,4 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .footer-brand .brand-mark>b{font-size:14px;left:13px;top:22px}
 .footer-brand .brand-name{font-size:12px}
 .footer-brand .brand-name small{font-size:8px}
-@media(max-width:700px){.brand{gap:9px}.brand-mark{width:44px;height:44px;flex-basis:44px;font-size:19px;padding:6px 0 5px}.brand-mark>b{font-size:19px}.brand-name{font-size:14px}.brand-name small{font-size:8px}.footer-brand .brand-name{font-size:11px}}
+@media(max-width:700px){.brand{gap:9px}.brand-mark{width:44px;height:44px;flex-basis:44px;font-size:19px;padding:0;flex-direction:row;gap:1px}.brand-mark>b{font-size:19px}.brand-name{font-size:14px}.brand-name small{font-size:8px}.footer-brand .brand-name{font-size:11px}}
