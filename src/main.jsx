@@ -47,6 +47,14 @@ const categoryIcons = { 'books-study-supplies':BookOpen, electronics:Laptop, 'cl
 const categoryKeys = { 'books-study-supplies':'books', electronics:'electronics', 'clothing-accessories':'clothing', 'food-drinks':'food', services:'services', other:'other' }
 const money = value => new Intl.NumberFormat('fr-FR').format(Number(value || 0)) + ' FCFA'
 const isValidEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value || '').trim())
+const normalizePhone = value => {
+  let phone = String(value || '').trim().replace(/[\s().-]/g, '')
+  if (phone.startsWith('00221')) phone = '+221' + phone.slice(5)
+  else if (/^7[0-9]{8}$/.test(phone)) phone = '+221' + phone
+  else if (/^221[0-9]{9}$/.test(phone)) phone = '+' + phone
+  return phone
+}
+const isValidPhone = value => /^\+?[1-9][0-9]{7,14}$/.test(value)
 
 function App() {
   const [lang,setLang] = useState('en')
