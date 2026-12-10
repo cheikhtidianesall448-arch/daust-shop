@@ -16,7 +16,8 @@ const copy = {
     vendorType:'Seller type', studentVendor:'Student seller', cafeteria:'Cafeteria', description:'Short description', submit:'Send application',
     dashboard:'Seller dashboard', sellerOverview:'Store overview', totalProducts:'Total products', liveProducts:'Published', awaitingReview:'Awaiting review', rejectedProducts:'Rejected', totalStock:'Units in stock', openSellerDashboard:'Open seller dashboard', addProduct:'Add a product', productTitle:'Product title', productDesc:'Description', price:'Price (FCFA)', stock:'Available quantity', category:'Category',
     publish:'Submit for review', pending:'Pending approval', approved:'Approved', rejected:'Rejected', cart:'Your basket', emptyCart:'Your basket is empty.',
-    add:'Add to basket', added:'Added to basket', remove:'Remove', subtotal:'Subtotal', checkout:'Checkout', checkoutNote:'Ordering and payment will be enabled in the next release.',
+    add:'Add to basket', added:'Added to basket', remove:'Remove', subtotal:'Subtotal', checkout:'Checkout', checkoutNote:'Choose a payment method for each seller. Your order will be sent to the seller for payment confirmation.',
+    choosePayment:'Choose payment method', paymentInstructions:'Payment instructions', yesPaid:'Yes, I paid', notYet:'Not yet', placeOrders:'Continue to payment', waitingSeller:'Thank you for your confidence! Please wait for the seller to confirm your payment.', awaitingPayment:'Waiting for your payment', awaitingSeller:'Waiting for seller confirmation', paymentReceived:'Payment received', chooseCompanyThanks:'Thank you for choosing', sellerOrders:'Customer orders', confirmReceived:'Confirm payment received', noOrders:'No orders yet.',
     favorites:'Saved items', signInFav:'Sign in to save products.', loading:'Loading marketplace…', error:'Something went wrong. Please try again.',
     authRequired:'Please sign in first.', success:'Your request was sent successfully.', close:'Close', viewShop:'Browse products', campusOnly:'Made for the DAUST community',
     productPending:'Your product was submitted and is waiting for review.', vendorPending:'Your seller application is waiting for admin approval.',
@@ -34,7 +35,8 @@ const copy = {
     vendorType:'Type de vendeur', studentVendor:'Vendeur étudiant', cafeteria:'Restaurant / Cafétéria', description:'Petite description', submit:'Envoyer la demande',
     dashboard:'Espace vendeur', sellerOverview:'Vue de la boutique', totalProducts:'Total des produits', liveProducts:'Publiés', awaitingReview:'En attente', rejectedProducts:'Refusés', totalStock:'Unités en stock', openSellerDashboard:'Ouvrir l’espace vendeur', addProduct:'Ajouter un produit', productTitle:'Nom du produit', productDesc:'Description', price:'Prix (FCFA)', stock:'Quantité disponible', category:'Catégorie',
     publish:'Envoyer pour validation', pending:'En attente', approved:'Approuvé', rejected:'Refusé', cart:'Votre panier', emptyCart:'Votre panier est vide.',
-    add:'Ajouter au panier', added:'Ajouté au panier', remove:'Retirer', subtotal:'Sous-total', checkout:'Commander', checkoutNote:'La commande et le paiement seront activés dans la prochaine version.',
+    add:'Ajouter au panier', added:'Ajouté au panier', remove:'Retirer', subtotal:'Sous-total', checkout:'Commander', checkoutNote:'Choisissez un moyen de paiement pour chaque vendeur. Votre commande sera envoyée au vendeur pour confirmation.',
+    choosePayment:'Choisir le moyen de paiement', paymentInstructions:'Instructions de paiement', yesPaid:'Oui, j’ai payé', notYet:'Pas encore', placeOrders:'Continuer vers le paiement', waitingSeller:'Merci pour votre confiance ! Veuillez patienter pendant que le vendeur confirme votre paiement.', awaitingPayment:'En attente de votre paiement', awaitingSeller:'En attente de la confirmation du vendeur', paymentReceived:'Paiement reçu', chooseCompanyThanks:'Merci d’avoir choisi', sellerOrders:'Commandes des clients', confirmReceived:'Confirmer la réception du paiement', noOrders:'Aucune commande pour le moment.',
     favorites:'Articles enregistrés', signInFav:'Connectez-vous pour enregistrer des produits.', loading:'Chargement de la marketplace…', error:'Une erreur est survenue. Réessayez.',
     authRequired:'Veuillez d’abord vous connecter.', success:'Votre demande a été envoyée.', close:'Fermer', viewShop:'Voir les produits', campusOnly:'Pensé pour la communauté DAUST',
     productPending:'Votre produit a été envoyé et attend une validation.', vendorPending:'Votre demande vendeur attend la validation de l’administration.',
@@ -72,6 +74,11 @@ function App() {
   const [modal,setModal] = useState('')
   const [authMode,setAuthMode] = useState('login')
   const [cart,setCart] = useState([])
+  const [paymentMethod,setPaymentMethod] = useState('wave')
+  const [checkoutMethods,setCheckoutMethods] = useState({})
+  const [checkoutOrders,setCheckoutOrders] = useState([])
+  const [customerOrders,setCustomerOrders] = useState([])
+  const [sellerOrders,setSellerOrders] = useState([])
   const [notice,setNotice] = useState('')
   const [busy,setBusy] = useState(false)
   const [mobileMenu,setMobileMenu] = useState(false)
@@ -131,16 +138,28 @@ function App() {
   }
 
   const refreshAccount = async current => {
-    if (!current) { setProfile(null); setVendor(null); setMyProducts([]); setFavorites([]); setUserMessages([]); return }
-    const [{data:p},{data:v},{data:mine},{data:favs},{data:messagesSent},{data:messagesReceived}] = await Promise.all([
+    if (!current) {
+      setProfile(null); setVendor(null); setMyProducts([]); setFavorites([]); setUserMessages([])
+      setCustomerOrders([]); setSellerOrders([])
+      return
+    }
+    const [{data:p},{data:v},{data:favs},{data:messagesSent},{data:messagesReceived}] = await Promise.all([
       supabase.from('profiles').select('*').eq('id',current.user.id).maybeSingle(),
       supabase.from('vendors').select('*').eq('owner_id',current.user.id).maybeSingle(),
-      supabase.from('products').select('*').eq('vendor_id', (await supabase.from('vendors').select('id').eq('owner_id',current.user.id).maybeSingle()).data?.id || '00000000-0000-0000-0000-000000000000').order('created_at',{ascending:false}),
       supabase.from('favorites').select('product_id').eq('user_id',current.user.id),
       supabase.from('admin_messages').select('*').eq('sender_id',current.user.id).order('created_at',{ascending:false}).limit(50),
       supabase.from('admin_messages').select('*').eq('recipient_id',current.user.id).order('created_at',{ascending:false}).limit(50)
     ])
-    setProfile(p || null); setVendor(v || null); setMyProducts(mine || []); setFavorites((favs || []).map(x=>x.product_id)); setUserMessages([...(messagesSent||[]),...(messagesReceived||[])].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)))
+    const [{data:mine},{data:customerOrderRows},{data:sellerOrderRows}] = await Promise.all([
+      v?.id ? supabase.from('products').select('*').eq('vendor_id',v.id).order('created_at',{ascending:false}) : Promise.resolve({data:[]}),
+      supabase.from('orders').select('*').eq('customer_id',current.user.id).order('created_at',{ascending:false}).limit(50),
+      v?.id ? supabase.from('orders').select('*').eq('vendor_id',v.id).order('created_at',{ascending:false}).limit(100) : Promise.resolve({data:[]})
+    ])
+    setProfile(p || null); setVendor(v || null); setMyProducts(mine || [])
+    setFavorites((favs || []).map(x=>x.product_id))
+    setUserMessages([...(messagesSent||[]),...(messagesReceived||[])].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)))
+    setCustomerOrders(customerOrderRows || [])
+    setSellerOrders(sellerOrderRows || [])
     if (current.user.app_metadata?.role === 'admin') await refreshAdminQueue()
     else { setAdminVendors([]); setAdminProducts([]) }
   }
@@ -216,6 +235,103 @@ function App() {
     setCart(old => { const found=old.find(x=>x.id===product.id); return found ? old.map(x=>x.id===product.id?{...x,qty:x.qty+1}:x) : [...old,{...product,qty:1}] })
     notify(t.added)
   }
+
+  const checkoutGroups = useMemo(() => {
+    const groups = new Map()
+    cart.forEach(item => {
+      const vendorId = item.vendor_id
+      if (!vendorId) return
+      if (!groups.has(vendorId)) groups.set(vendorId,{vendorId,vendor:item.vendors||{},items:[]})
+      groups.get(vendorId).items.push(item)
+    })
+    return [...groups.values()]
+  },[cart])
+
+  const startCheckout = () => {
+    if (!session) { openAuth('login'); return }
+    if (!checkoutGroups.length) { notify(t.emptyCart); return }
+    setCheckoutMethods(old => {
+      const next = {...old}
+      checkoutGroups.forEach(group => {
+        if (!next[group.vendorId]) next[group.vendorId] = group.vendor.wave_phone ? 'wave' : 'maxit'
+      })
+      return next
+    })
+    setModal('checkout')
+  }
+
+  const placeOrders = async () => {
+    if (!session) { openAuth('login'); return }
+    if (!checkoutGroups.length || busy) return
+    setBusy(true)
+    const created=[]
+    for (const group of checkoutGroups) {
+      const method=checkoutMethods[group.vendorId]
+      const paymentPhone=method==='wave'?group.vendor.wave_phone:group.vendor.maxit_phone
+      if (!paymentPhone) {
+        setBusy(false)
+        notify(lang==='fr'?'Ce vendeur n’a pas renseigné ce moyen de paiement.':'This seller has not configured the selected payment method.')
+        return
+      }
+      const {data,error}=await supabase.from('orders').insert({
+        customer_id:session.user.id,
+        vendor_id:group.vendorId,
+        company_name:'',
+        customer_name:profile?.full_name||'',
+        items:group.items.map(item=>({product_id:item.id,qty:item.qty})),
+        total_xof:1,
+        payment_method:method,
+        payment_phone:''
+      }).select('*').single()
+      if (error) {
+        setBusy(false)
+        notify(error.message || t.actionFailed)
+        if (created.length) {
+          setCheckoutOrders(created)
+          setCart(old=>old.filter(item=>!created.some(order=>order.vendor_id===item.vendor_id)))
+          setModal('paymentInstructions')
+          await refreshAccount(session)
+        }
+        return
+      }
+      created.push(data)
+    }
+    setBusy(false)
+    setCheckoutOrders(created)
+    setCart(old=>old.filter(item=>!created.some(order=>order.vendor_id===item.vendor_id)))
+    setModal('paymentInstructions')
+    await refreshAccount(session)
+    await refreshMarketplace()
+  }
+
+  const markOrderPaid = async order => {
+    const {data,error}=await supabase.from('orders')
+      .update({payment_status:'customer_says_paid'})
+      .eq('id',order.id).eq('payment_status','awaiting_customer')
+      .select('*').maybeSingle()
+    if (error || !data) { notify(error?.message || t.actionFailed); return }
+    setCheckoutOrders(old=>old.map(item=>item.id===order.id?data:item))
+    await refreshAccount(session)
+    notify(t.waitingSeller)
+  }
+
+  const confirmSellerPayment = async order => {
+    if (!vendor?.id || busy) return
+    setBusy(true)
+    const {data,error}=await supabase.from('orders')
+      .update({payment_status:'received'})
+      .eq('id',order.id).eq('vendor_id',vendor.id).eq('payment_status','customer_says_paid')
+      .select('*').maybeSingle()
+    setBusy(false)
+    if (error || !data) { notify(error?.message || t.actionFailed); return }
+    await refreshAccount(session)
+    notify(t.paymentReceived+' — '+t.chooseCompanyThanks+' '+order.company_name+'!')
+  }
+
+  const orderStatusLabel = order => order.payment_status==='received'
+    ? t.paymentReceived
+    : order.payment_status==='customer_says_paid' ? t.awaitingSeller : t.awaitingPayment
+
 
   const submitAuth = async e => {
     e.preventDefault()
@@ -437,13 +553,17 @@ function App() {
 
       {modal==='vendor'&&<><div className="modal-mark"><Store/></div><div className="section-kicker">SELL ON CAMPUS</div><h2>{t.vendor}</h2><p className="modal-sub">{t.vendorSub}</p>{vendor?<div className="status-panel"><b>{vendor.store_name}</b>{vendor.status==='approved'&&<strong className="seller-recognition">You are officially recognized as a Seller ✅</strong>}<span>{t.status}: <strong>{vendor.status}</strong></span>{(vendor.wave_phone||vendor.maxit_phone)&&<span>Payments: {vendor.wave_phone&&'Wave '+vendor.wave_phone} {vendor.maxit_phone&&' · Max it '+vendor.maxit_phone}</span>}{(vendor.status==='approved'||vendor.status==='pending')&&<><form className="payment-method-fields" onSubmit={saveSellerPayments}><b>Manage seller payment methods</b><label>Wave phone<input name="wave_phone" type="tel" defaultValue={vendor.wave_phone||''} placeholder="+221 77 123 45 67"/></label><label>Max it phone<input name="maxit_phone" type="tel" defaultValue={vendor.maxit_phone||''} placeholder="+221 77 123 45 67"/></label><small>You can use the same number for both or different numbers.</small><button className="btn btn-outline btn-full">Save payment methods</button></form>{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={17}/>{t.addProduct}</button>}</>}<button className="btn btn-outline btn-full" onClick={()=>setModal('account')}>{t.dashboard}</button></div>:<form onSubmit={submitVendor} className="form-stack"><label>{t.storeName}<input name="store_name" required/></label><label>{t.vendorType}<select name="vendor_type"><option value="student_vendor">{t.studentVendor}</option><option value="cafeteria">{t.cafeteria}</option></select></label><label>{t.description}<textarea name="description" rows="3"/></label><label>{t.phone}<input name="contact_phone" type="tel"/></label><div className="payment-method-fields"><b>{lang==='fr'?'Moyens de paiement (au moins un requis)':'Seller payment methods (at least one required)'}</b><label>Wave phone<input name="wave_phone" type="tel" placeholder="+221 77 123 45 67"/></label><label>Max it phone<input name="maxit_phone" type="tel" placeholder="+221 77 123 45 67"/></label><small>{lang==='fr'?'Vous pouvez utiliser le même numéro ou deux numéros différents.':'You may use the same phone number for both, or separate numbers.'}</small></div><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':t.apply}<ArrowRight size={16}/></button></form>}</>}
 
-      {modal==='sellerDashboard'&&vendor?.status==='approved'&&<><div className="modal-mark"><Store/></div><div className="section-kicker">SELLER WORKSPACE</div><h2>{vendor.store_name}</h2><p className="modal-sub">{t.sellerOverview} · {lang==='fr'?'Votre espace de gestion':'Your store management space'}</p><div className="seller-stats"><div><b>{myProducts.length}</b><small>{t.totalProducts}</small></div><div><b>{myProducts.filter(p=>p.status==='published').length}</b><small>{t.liveProducts}</small></div><div><b>{myProducts.filter(p=>p.status==='pending_review').length}</b><small>{t.awaitingReview}</small></div><div><b>{myProducts.filter(p=>p.status==='rejected').length}</b><small>{t.rejectedProducts}</small></div><div><b>{myProducts.reduce((n,p)=>n+Number(p.stock_quantity||0),0)}</b><small>{t.totalStock}</small></div></div><div className="seller-dashboard-actions"><button className="btn btn-orange btn-full" onClick={()=>{setEditProductId(null);setReplaceProductImage(false);setModal('addProduct')}}><Plus size={17}/>{t.addProduct}</button><button className="btn btn-outline btn-full" onClick={()=>setModal('account')}>{lang==='fr'?'Mon compte':'My account'}</button></div><h3 className="mini-heading">{t.myProducts} ({myProducts.length})</h3>{myProducts.length===0?<p className="fine-print">{t.noProductsSub}</p>:myProducts.map(p=><div className="seller-product-row" key={p.id}><div>{p.image_path?<img src={p.image_path} alt={p.title}/>:<span className="seller-product-placeholder"><Package size={19}/></span>}<span><b>{p.title}</b><small>{money(p.price_xof)} · {lang==='fr'?'Stock':'Stock'}: {p.stock_quantity??0} · {p.status}</small></span></div>{<button className="btn btn-outline" onClick={()=>{setEditProductId(p.id);setReplaceProductImage(false);setModal('addProduct')}}>{lang==='fr'?'Modifier':'Edit'}</button>}</div>)}<form className="payment-method-fields" onSubmit={saveSellerPayments}><b>{lang==='fr'?'Moyens de paiement':'Seller payment methods'}</b><label>Wave phone<input name="wave_phone" type="tel" defaultValue={vendor.wave_phone||''}/></label><label>Max it phone<input name="maxit_phone" type="tel" defaultValue={vendor.maxit_phone||''}/></label><button className="btn btn-outline btn-full">{lang==='fr'?'Enregistrer':'Save payment methods'}</button></form></>}
+      {modal==='sellerDashboard'&&vendor?.status==='approved'&&<><div className="modal-mark"><Store/></div><div className="section-kicker">SELLER WORKSPACE</div><h2>{vendor.store_name}</h2><p className="modal-sub">{t.sellerOverview} · {lang==='fr'?'Votre espace de gestion':'Your store management space'}</p><div className="seller-stats"><div><b>{myProducts.length}</b><small>{t.totalProducts}</small></div><div><b>{myProducts.filter(p=>p.status==='published').length}</b><small>{t.liveProducts}</small></div><div><b>{myProducts.filter(p=>p.status==='pending_review').length}</b><small>{t.awaitingReview}</small></div><div><b>{myProducts.filter(p=>p.status==='rejected').length}</b><small>{t.rejectedProducts}</small></div><div><b>{myProducts.reduce((n,p)=>n+Number(p.stock_quantity||0),0)}</b><small>{t.totalStock}</small></div></div><div className="seller-dashboard-actions"><button className="btn btn-orange btn-full" onClick={()=>{setEditProductId(null);setReplaceProductImage(false);setModal('addProduct')}}><Plus size={17}/>{t.addProduct}</button><button className="btn btn-outline btn-full" onClick={()=>setModal('account')}>{lang==='fr'?'Mon compte':'My account'}</button></div><h3 className="mini-heading">{t.sellerOrders} ({sellerOrders.length})</h3>{sellerOrders.length===0?<p className="fine-print">{t.noOrders}</p>:sellerOrders.map(order=><div className="order-card" key={order.id}><div><b>{order.customer_name||'Customer'}</b><small>{order.items.map(item=>item.title+' × '+item.qty).join(' · ')} · {money(order.total_xof)} · {order.payment_method==='wave'?'Wave':'Max it'}: {order.payment_phone}</small></div><strong className={order.payment_status==='received'?'payment-received':''}>{orderStatusLabel(order)}</strong>{order.payment_status==='customer_says_paid'&&<button className="btn btn-orange" disabled={busy} onClick={()=>confirmSellerPayment(order)}>{t.confirmReceived}</button>}</div>)}<h3 className="mini-heading">{t.myProducts} ({myProducts.length})</h3>{myProducts.length===0?<p className="fine-print">{t.noProductsSub}</p>:myProducts.map(p=><div className="seller-product-row" key={p.id}><div>{p.image_path?<img src={p.image_path} alt={p.title}/>:<span className="seller-product-placeholder"><Package size={19}/></span>}<span><b>{p.title}</b><small>{money(p.price_xof)} · {lang==='fr'?'Stock':'Stock'}: {p.stock_quantity??0} · {p.status}</small></span></div>{<button className="btn btn-outline" onClick={()=>{setEditProductId(p.id);setReplaceProductImage(false);setModal('addProduct')}}>{lang==='fr'?'Modifier':'Edit'}</button>}</div>)}<form className="payment-method-fields" onSubmit={saveSellerPayments}><b>{lang==='fr'?'Moyens de paiement':'Seller payment methods'}</b><label>Wave phone<input name="wave_phone" type="tel" defaultValue={vendor.wave_phone||''}/></label><label>Max it phone<input name="maxit_phone" type="tel" defaultValue={vendor.maxit_phone||''}/></label><button className="btn btn-outline btn-full">{lang==='fr'?'Enregistrer':'Save payment methods'}</button></form></>}
 
       {modal==='addProduct'&&(()=>{const editing=myProducts.find(p=>p.id===editProductId);return <><div className="section-kicker">SELLER SPACE</div><h2>{editing?(lang==='fr'?'Modifier le produit':'Edit product'):t.addProduct}</h2><form onSubmit={submitProduct} className="form-stack"><label>{t.productTitle}<input name="title" defaultValue={editing?.title||''} required maxLength="100"/></label><label>{t.productDesc}<textarea name="description" defaultValue={editing?.description||''} rows="3"/></label>{editing?.image_path&&<div className="current-product-image"><img src={editing.image_path} alt={editing.title}/><div><b>{lang==='fr'?'Photo actuelle':'Current photo'}</b><button type="button" className="btn btn-outline" onClick={()=>setReplaceProductImage(v=>!v)}><ImagePlus size={15}/>{replaceProductImage?(lang==='fr'?'Annuler le remplacement':'Keep current photo'):(lang==='fr'?'Remplacer la photo':'Replace photo')}</button></div></div>}{(!editing?.image_path||replaceProductImage)&&<label><span><ImagePlus size={15}/> {lang==='fr'?'Choisir une nouvelle photo':'Choose a new photo'}</span><input name="image" type="file" accept="image/jpeg,image/png,image/webp" required={!editing?.image_path}/></label>}<small className="fine-print">JPG, PNG or WebP · max 5 MB. {editing?.image_path?(lang==='fr'?'La photo actuelle sera conservée sauf si vous la remplacez.':'Your current photo stays unless you choose to replace it.'):''}</small><div className="form-row"><label>{t.price}<input name="price_xof" type="number" min="0" step="1" defaultValue={editing?.price_xof??''} required/></label><label>{t.stock}<input name="stock_quantity" type="number" min="0" step="1" defaultValue={editing?.stock_quantity??''} required/></label></div><label>{t.category}<select name="category_id" defaultValue={editing?.category_id||''}><option value="">—</option>{categories.map(c=><option value={c.id} key={c.id}>{catLabel(c)}</option>)}</select></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':editing?(lang==='fr'?'Enregistrer et renvoyer':'Save & resubmit'):t.publish}<ArrowRight size={16}/></button></form></>})()}
 
-      {modal==='cart'&&<><div className="section-kicker">DAUST SHOP</div><h2>{t.cart}</h2>{cart.length===0?<p className="modal-sub">{t.emptyCart}</p>:<><div className="cart-list">{cart.map(item=><div className="cart-row" key={item.id}><div><b>{item.title}</b><small>{money(item.price_xof)} × {item.qty}</small></div><button onClick={()=>setCart(old=>old.filter(x=>x.id!==item.id))}>{t.remove}</button></div>)}</div><div className="cart-total"><span>{t.subtotal}</span><b>{money(cart.reduce((n,p)=>n+Number(p.price_xof)*p.qty,0))}</b></div><button className="btn btn-orange btn-full" disabled>{t.checkout}</button><p className="fine-print">{t.checkoutNote}</p></>}</>}
+      {modal==='checkout'&&<><div className="section-kicker">DAUST SHOP</div><h2>{t.choosePayment}</h2><p className="modal-sub">{t.checkoutNote}</p>{checkoutGroups.map(group=><div className="checkout-seller-group" key={group.vendorId}><b>{group.vendor.store_name||'DAUST seller'}</b><small>{group.items.map(item=>item.title+' × '+item.qty).join(' · ')}</small><div className="checkout-methods"><label><input type="radio" name={'payment-'+group.vendorId} checked={checkoutMethods[group.vendorId]==='wave'} disabled={!group.vendor.wave_phone} onChange={()=>setCheckoutMethods(old=>({...old,[group.vendorId]:'wave'}))}/> Wave <small>{group.vendor.wave_phone||'Not available'}</small></label><label><input type="radio" name={'payment-'+group.vendorId} checked={checkoutMethods[group.vendorId]==='maxit'} disabled={!group.vendor.maxit_phone} onChange={()=>setCheckoutMethods(old=>({...old,[group.vendorId]:'maxit'}))}/> Max it <small>{group.vendor.maxit_phone||'Not available'}</small></label></div><b>{money(group.items.reduce((sum,item)=>sum+Number(item.price_xof)*item.qty,0))}</b></div>)}<button className="btn btn-orange btn-full" onClick={placeOrders} disabled={busy}>{busy?'…':t.placeOrders}<ArrowRight size={16}/></button><button className="btn btn-outline btn-full" onClick={()=>setModal('cart')}>{t.close}</button></>}
 
-      {modal==='account'&&<><div className="modal-mark"><UserRound/></div><div className="section-kicker">MY DAUST SHOP</div><h2>{profile?.full_name||session?.user.email}</h2><p className="modal-sub">{session?.user.email}</p>{vendor&&<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{(vendor.wave_phone||vendor.maxit_phone)&&<span>Payments: {vendor.wave_phone&&'Wave '+vendor.wave_phone} {vendor.maxit_phone&&' · Max it '+vendor.maxit_phone}</span>}{(vendor.status==='approved'||vendor.status==='pending')&&<form className="payment-method-fields" onSubmit={saveSellerPayments}><b>Seller payment methods</b><label>Wave phone<input name="wave_phone" type="tel" defaultValue={vendor.wave_phone||''}/></label><label>Max it phone<input name="maxit_phone" type="tel" defaultValue={vendor.maxit_phone||''}/></label><button className="btn btn-outline btn-full">Save payment methods</button></form>}{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={16}/>{t.addProduct}</button>}</div>}<h3 className="mini-heading">{t.myProducts}</h3>{myProducts.length===0?<p className="fine-print">{t.noProductsSub}</p>:myProducts.map(p=><div className="cart-row" key={p.id}><div><b>{p.title}</b><small>{p.status}</small></div>{vendor?.status==='approved'&&<button className="btn btn-outline" onClick={()=>{setEditProductId(p.id);setModal('addProduct')}}>Edit</button>}</div>)}<h3 className="mini-heading">{lang==='fr'?'Messages':'Messages'}</h3>{userMessages.length===0?<p className="fine-print">{lang==='fr'?'Aucun message pour le moment.':'No messages yet.'}</p>:userMessages.map(m=><div className="admin-message-row" key={m.id}><p>{m.body}</p><small>{m.sender_id===session?.user.id?'You':'DAUST SHOP Admin'} · {new Date(m.created_at).toLocaleString()}</small></div>)}<button className="btn btn-outline btn-full" onClick={()=>setModal('contactAdmin')}><MessageCircle size={16}/> {lang==='fr'?'Écrire à l’administration':'Message admin'}</button><button className="btn btn-outline btn-full" onClick={()=>setModal('admin')} hidden={!isAdmin}>{t.adminPanel}</button><button className="btn btn-outline btn-full signout-btn" onClick={signOut}><LogOut size={16}/>{t.signOut}</button></>}
+      {modal==='paymentInstructions'&&<><div className="section-kicker">DAUST SHOP</div><h2>{t.paymentInstructions}</h2><p className="modal-sub">{t.waitingSeller}</p>{checkoutOrders.map(order=><div className="payment-instruction-card" key={order.id}><b>{order.company_name}</b><span>{order.payment_method==='wave'?'Wave':'Max it'} · {order.payment_phone}</span><strong>{money(order.total_xof)}</strong><small>{order.items.map(item=>item.title+' × '+item.qty).join(' · ')}</small><div className="payment-instruction-actions"><button className="btn btn-outline" onClick={()=>openPaymentApp(order.payment_method==='maxit'?'orange':'wave')}>{lang==='fr'?'Ouvrir l’application':'Open app'}</button>{order.payment_status==='awaiting_customer'?<><button className="btn btn-orange" onClick={()=>markOrderPaid(order)}>{t.yesPaid}</button><button className="btn btn-outline" onClick={()=>{setModal('account');notify(t.awaitingPayment)}}>{t.notYet}</button></>:<span className="payment-waiting">{order.payment_status==='received'?t.paymentReceived:t.awaitingSeller}</span>}</div></div>)}</>}
+
+      {modal==='cart'&&<><div className="section-kicker">DAUST SHOP</div><h2>{t.cart}</h2>{cart.length===0?<p className="modal-sub">{t.emptyCart}</p>:<><div className="cart-list">{cart.map(item=><div className="cart-row" key={item.id}><div><b>{item.title}</b><small>{money(item.price_xof)} × {item.qty}</small></div><button onClick={()=>setCart(old=>old.filter(x=>x.id!==item.id))}>{t.remove}</button></div>)}</div><div className="cart-total"><span>{t.subtotal}</span><b>{money(cart.reduce((n,p)=>n+Number(p.price_xof)*p.qty,0))}</b></div><button className="btn btn-orange btn-full" onClick={startCheckout}>{t.checkout}</button><p className="fine-print">{t.checkoutNote}</p></>}</>}
+
+      {modal==='account'&&<><div className="modal-mark"><UserRound/></div><div className="section-kicker">MY DAUST SHOP</div><h2>{profile?.full_name||session?.user.email}</h2><p className="modal-sub">{session?.user.email}</p>{vendor&&<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{(vendor.wave_phone||vendor.maxit_phone)&&<span>Payments: {vendor.wave_phone&&'Wave '+vendor.wave_phone} {vendor.maxit_phone&&' · Max it '+vendor.maxit_phone}</span>}{(vendor.status==='approved'||vendor.status==='pending')&&<form className="payment-method-fields" onSubmit={saveSellerPayments}><b>Seller payment methods</b><label>Wave phone<input name="wave_phone" type="tel" defaultValue={vendor.wave_phone||''}/></label><label>Max it phone<input name="maxit_phone" type="tel" defaultValue={vendor.maxit_phone||''}/></label><button className="btn btn-outline btn-full">Save payment methods</button></form>}{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={16}/>{t.addProduct}</button>}</div>}<h3 className="mini-heading">{t.myProducts}</h3>{myProducts.length===0?<p className="fine-print">{t.noProductsSub}</p>:myProducts.map(p=><div className="cart-row" key={p.id}><div><b>{p.title}</b><small>{p.status}</small></div>{vendor?.status==='approved'&&<button className="btn btn-outline" onClick={()=>{setEditProductId(p.id);setModal('addProduct')}}>Edit</button>}</div>)}<h3 className="mini-heading">{lang==='fr'?'Mes commandes':'My orders'} ({customerOrders.length})</h3>{customerOrders.length===0?<p className="fine-print">{t.noOrders}</p>:customerOrders.map(order=><div className="order-card" key={order.id}><div><b>{order.company_name}</b><small>{order.items.map(item=>item.title+' × '+item.qty).join(' · ')} · {money(order.total_xof)}</small></div><strong className={order.payment_status==='received'?'payment-received':''}>{orderStatusLabel(order)}</strong>{order.payment_status==='awaiting_customer'&&<button className="btn btn-orange" onClick={()=>{setCheckoutOrders([order]);setModal('paymentInstructions')}}>{t.yesPaid}</button>}{order.payment_status==='received'&&<p className="payment-received-message">{t.chooseCompanyThanks} {order.company_name}!</p>}</div>)}<h3 className="mini-heading">{lang==='fr'?'Messages':'Messages'}</h3>{userMessages.length===0?<p className="fine-print">{lang==='fr'?'Aucun message pour le moment.':'No messages yet.'}</p>:userMessages.map(m=><div className="admin-message-row" key={m.id}><p>{m.body}</p><small>{m.sender_id===session?.user.id?'You':'DAUST SHOP Admin'} · {new Date(m.created_at).toLocaleString()}</small></div>)}<button className="btn btn-outline btn-full" onClick={()=>setModal('contactAdmin')}><MessageCircle size={16}/> {lang==='fr'?'Écrire à l’administration':'Message admin'}</button><button className="btn btn-outline btn-full" onClick={()=>setModal('admin')} hidden={!isAdmin}>{t.adminPanel}</button><button className="btn btn-outline btn-full signout-btn" onClick={signOut}><LogOut size={16}/>{t.signOut}</button></>}
       {modal==='admin'&&isAdmin&&<><div className="modal-mark"><ShieldCheck/></div><div className="section-kicker">PRIVATE ADMIN WORKSPACE</div><h2>{lang==='fr'?'Tableau de bord administrateur':'Administrator dashboard'}</h2><p className="modal-sub">{lang==='fr'?'Vue réservée à l’administration.':'Private management view — only visible to the administrator.'}</p><div className="admin-stats"><div><b>{adminVendors.length}</b><small>{t.pendingVendors}</small></div><div><b>{adminProducts.length}</b><small>{t.pendingProducts}</small></div><div><b>{adminMessages.length}</b><small>{lang==='fr'?'Messages non traités':'Inbox messages'}</small></div></div><h3 className="mini-heading">{t.pendingVendors} ({adminVendors.length})</h3>{adminVendors.length===0?<p className="fine-print">{t.noPending}</p>:adminVendors.map(v=><div className="cart-row" key={v.id}><div><b>{v.store_name}</b><small>{v.vendor_type==='cafeteria'?t.cafeteria:t.studentVendor} · Contact: {v.contact_phone||'—'}<br/>Wave: {v.wave_phone||'—'} · Max it: {v.maxit_phone||'—'}</small></div><div className="review-actions"><button type="button" disabled={!!reviewingVendorId} onClick={()=>reviewVendor(v.id,'approved')}>{reviewingVendorId===v.id?'Saving…':t.approve}</button><button type="button" disabled={!!reviewingVendorId} onClick={()=>reviewVendor(v.id,'rejected')}>{reviewingVendorId===v.id?'Saving…':t.reject}</button></div></div>)}<h3 className="mini-heading">{t.pendingProducts} ({adminProducts.length})</h3>{adminProducts.length===0?<p className="fine-print">{t.noPending}</p>:adminProducts.map(p=><div className="cart-row" key={p.id}><div><b>{p.title}</b><small>{p.vendors?.store_name||'DAUST seller'} · {money(p.price_xof)}</small></div><div className="review-actions"><button disabled={busy} onClick={()=>reviewProduct(p.id,'published')}>{t.approve}</button><button disabled={busy} onClick={()=>reviewProduct(p.id,'rejected')}>{t.reject}</button></div></div>)}<h3 className="mini-heading">{lang==='fr'?'Boîte de réception':'Admin inbox'} ({adminMessages.length})</h3>{adminMessages.length===0?<p className="fine-print">{lang==='fr'?'Aucun message.':'No messages yet.'}</p>:adminMessages.map(m=><div className="admin-message-row" key={m.id}><p>{m.body}</p><small>From: {m.sender?.full_name||m.sender_id} {m.sender?.phone?`· ${m.sender.phone}`:''} · {new Date(m.created_at).toLocaleString()}</small><form className="admin-reply-form" onSubmit={e=>replyToUser(e,m.sender_id)}><textarea name="reply" rows="2" required placeholder={lang==='fr'?'Écrire une réponse…':'Write a reply…'}/><button className="btn btn-orange" type="submit" disabled={messageBusy}>{messageBusy?'…':lang==='fr'?'Envoyer la réponse':'Send reply'}</button></form></div>)}</>}
     </section></div>}
   </div>
