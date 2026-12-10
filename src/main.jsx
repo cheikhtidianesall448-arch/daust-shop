@@ -113,6 +113,15 @@ function App() {
   const [adminProducts,setAdminProducts] = useState([])
   const [adminMessages,setAdminMessages] = useState([])
   const [adminOrders,setAdminOrders] = useState([])
+  const [marketplaceConversations,setMarketplaceConversations] = useState([])
+  const [activeConversationId,setActiveConversationId] = useState(null)
+  const [conversationMessages,setConversationMessages] = useState([])
+  const [myReviews,setMyReviews] = useState([])
+  const [productRatings,setProductRatings] = useState({})
+  const [orderDisputes,setOrderDisputes] = useState([])
+  const [adminDisputes,setAdminDisputes] = useState([])
+  const [reviewOrder,setReviewOrder] = useState(null)
+  const [disputeOrder,setDisputeOrder] = useState(null)
   const [userMessages,setUserMessages] = useState([])
   const [messageBusy,setMessageBusy] = useState(false)
   const [reviewingVendorId,setReviewingVendorId] = useState(null)
@@ -129,10 +138,15 @@ function App() {
     try {
       const [{data: cats,error:categoryError},{data: items,error:productError}] = await Promise.all([
         supabase.from('categories').select('*').eq('is_active',true).order('sort_order'),
-        supabase.from('products').select('*, vendors(store_name, vendor_type, contact_phone, wave_phone, maxit_phone)').eq('status','published').order('created_at',{ascending:false})
+        supabase.from('products').select('*, vendors(store_name, vendor_type, contact_phone, wave_phone, maxit_phone, owner_id)').eq('status','published').order('created_at',{ascending:false})
       ])
       if (categoryError) throw categoryError
       if (productError) throw productError
+      const {data:ratings,error:ratingError}=await supabase.from('product_reviews').select('product_id,rating').eq('status','published')
+      if (ratingError) throw ratingError
+      const ratingMap={}
+      ;(ratings||[]).forEach(row=>{const item=ratingMap[row.product_id]||(ratingMap[row.product_id]={sum:0,count:0});item.sum+=Number(row.rating);item.count++})
+      setProductRatings(ratingMap)
       setCategories(cats || [])
       setProducts(items || [])
     } catch(error) {
@@ -144,15 +158,17 @@ function App() {
   }
 
   const refreshAdminQueue = async () => {
-    const [{data: pendingVendors},{data: pendingProducts},{data: inbox},{data: orders}] = await Promise.all([
+    const [{data: pendingVendors},{data: pendingProducts},{data: inbox},{data: orders},{data: disputes}] = await Promise.all([
       supabase.from('vendors').select('*').eq('status','pending').order('created_at',{ascending:true}),
       supabase.from('products').select('*, vendors(store_name)').eq('status','pending_review').order('created_at',{ascending:true}),
       supabase.from('admin_messages').select('*').eq('recipient_id',adminUserId).order('created_at',{ascending:false}).limit(100),
-      supabase.from('orders').select('*').order('created_at',{ascending:false}).limit(100)
+      supabase.from('orders').select('*').order('created_at',{ascending:false}).limit(100),
+      supabase.from('order_disputes').select('*, orders(company_name,customer_name,total_xof)').order('created_at',{ascending:false}).limit(100)
     ])
     setAdminVendors(pendingVendors || [])
     setAdminProducts(pendingProducts || [])
     setAdminOrders(orders || [])
+    setAdminDisputes(disputes || [])
     const senderIds=[...new Set((inbox||[]).map(m=>m.sender_id))]
     const {data:senderProfiles}=senderIds.length?await supabase.from('profiles').select('id,full_name,phone').in('id',senderIds):{data:[]}
     setAdminMessages((inbox || []).map(m=>({...m,sender:senderProfiles?.find(p=>p.id===m.sender_id)})))
@@ -161,7 +177,7 @@ function App() {
   const refreshAccount = async current => {
     if (!current) {
       setProfile(null); setVendor(null); setMyProducts([]); setFavorites([]); setUserMessages([])
-      setCustomerOrders([]); setSellerOrders([])
+      setCustomerOrders([]); setSellerOrders([]); setMarketplaceConversations([]); setMyReviews([]); setOrderDisputes([])
       return
     }
     const [{data:p},{data:v},{data:favs},{data:messagesSent},{data:messagesReceived}] = await Promise.all([
@@ -171,10 +187,15 @@ function App() {
       supabase.from('admin_messages').select('*').eq('sender_id',current.user.id).order('created_at',{ascending:false}).limit(50),
       supabase.from('admin_messages').select('*').eq('recipient_id',current.user.id).order('created_at',{ascending:false}).limit(50)
     ])
-    const [{data:mine},{data:customerOrderRows},{data:sellerOrderRows}] = await Promise.all([
+    const [{data:mine},{data:customerOrderRows},{data:sellerOrderRows},{data:buyerConversations},{data:sellerConversations},{data:reviews},{data:buyerDisputes},{data:sellerDisputes}] = await Promise.all([
       v?.id ? supabase.from('products').select('*').eq('vendor_id',v.id).order('created_at',{ascending:false}) : Promise.resolve({data:[]}),
       supabase.from('orders').select('*').eq('customer_id',current.user.id).order('created_at',{ascending:false}).limit(50),
-      v?.id ? supabase.from('orders').select('*').eq('vendor_id',v.id).order('created_at',{ascending:false}).limit(100) : Promise.resolve({data:[]})
+      v?.id ? supabase.from('orders').select('*').eq('vendor_id',v.id).order('created_at',{ascending:false}).limit(100) : Promise.resolve({data:[]}),
+      supabase.from('marketplace_conversations').select('*').eq('buyer_id',current.user.id).order('updated_at',{ascending:false}),
+      supabase.from('marketplace_conversations').select('*').eq('seller_id',current.user.id).order('updated_at',{ascending:false}),
+      supabase.from('product_reviews').select('order_id,product_id,rating').eq('buyer_id',current.user.id),
+      supabase.from('order_disputes').select('*').eq('buyer_id',current.user.id).order('created_at',{ascending:false}),
+      supabase.from('order_disputes').select('*').eq('seller_id',current.user.id).order('created_at',{ascending:false})
     ])
     setProfile(p || null); setVendor(v || null); setMyProducts(mine || [])
     setFavorites((favs || []).map(x=>x.product_id))
@@ -182,6 +203,11 @@ function App() {
     setCustomerOrders(customerOrderRows || [])
     setCheckoutOrders(old=>old.map(order=>customerOrderRows?.find(row=>row.id===order.id)||order))
     setSellerOrders(sellerOrderRows || [])
+    const conversationMap=new Map([...(buyerConversations||[]),...(sellerConversations||[])].map(row=>[row.id,row]))
+    setMarketplaceConversations([...conversationMap.values()].sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at)))
+    setMyReviews(reviews || [])
+    const disputeMap=new Map([...(buyerDisputes||[]),...(sellerDisputes||[])].map(row=>[row.id,row]))
+    setOrderDisputes([...disputeMap.values()].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)))
     if (current.user.app_metadata?.role === 'admin') await refreshAdminQueue()
     else { setAdminVendors([]); setAdminProducts([]) }
   }
@@ -217,6 +243,15 @@ function App() {
       .on('postgres_changes',{event:'*',schema:'public',table:'admin_messages',filter:'sender_id=eq.'+session.user.id},scheduleRefresh)
       .on('postgres_changes',{event:'*',schema:'public',table:'products'},()=>refreshMarketplace().catch(error=>console.error('Marketplace refresh failed:',error)))
       .on('postgres_changes',{event:'*',schema:'public',table:'vendors',filter:'owner_id=eq.'+session.user.id},scheduleRefresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'marketplace_conversations'},scheduleRefresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'marketplace_messages'},payload=>{
+        scheduleRefresh()
+        if(payload.new?.conversation_id===activeConversationId){
+          supabase.from('marketplace_messages').select('*').eq('conversation_id',activeConversationId).order('created_at',{ascending:true}).then(({data})=>setConversationMessages(data||[]))
+        }
+      })
+      .on('postgres_changes',{event:'*',schema:'public',table:'order_disputes'},scheduleRefresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'product_reviews'},()=>refreshMarketplace().catch(error=>console.error(error)))
     if (vendor?.id) {
       channel.on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:'vendor_id=eq.'+vendor.id},scheduleRefresh)
     }
@@ -228,7 +263,7 @@ function App() {
       window.clearTimeout(refreshTimer)
       supabase.removeChannel(channel)
     }
-  },[session?.user?.id,vendor?.id,isAdmin])
+  },[session?.user?.id,vendor?.id,isAdmin,activeConversationId])
 
   useEffect(() => {
     if (!isAdmin) { seenVendorRequests.current=null; return }
