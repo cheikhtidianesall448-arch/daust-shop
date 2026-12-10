@@ -21,7 +21,7 @@ const copy = {
     authRequired:'Please sign in first.', success:'Your request was sent successfully.', close:'Close', viewShop:'Browse products', campusOnly:'Made for the DAUST community',
     productPending:'Your product was submitted and is waiting for review.', vendorPending:'Your seller application is waiting for admin approval.',
     noVendor:'You do not have a seller account yet.', status:'Status', myProducts:'My products', menu:'Menu', language:'Language', emptySearch:'No matches. Try another search.',
-    authHint:'If email confirmation is enabled, check your inbox before signing in.', phoneDuplicate:'This phone number is already linked to an account. Please use another number.', invalidPhone:'Enter a valid phone number with country code, or a valid Senegal number.', passwordRule:'Use at least 8 characters. Letters, numbers and symbols are allowed.', emailLimit:'Supabase has temporarily limited confirmation emails. Please wait before trying again.', signupLimit:'You have used the 5 signup attempts allowed for this email in the last hour. Please wait before trying again.', invalidEmail:'Enter a valid email address, for example name@gmail.com.', authNetwork:'Unable to reach the sign-in service. Check your connection and try again.', loginTab:'Sign in', registerTab:'Create account', adminPanel:'Admin review', reviewQueue:'Review submissions', pendingVendors:'Seller applications', pendingProducts:'Products awaiting review', approve:'Approve', reject:'Reject', noPending:'Nothing is waiting for review.', vendorApproved:'Seller approved.', productPublished:'Product published.', actionFailed:'Could not complete that action.'
+    authHint:'If email confirmation is enabled, check your inbox before signing in.', phoneDuplicate:'This phone number is already linked to an account. Please use another number.', invalidPhone:'Enter a valid phone number with country code, or a valid Senegal number.', passwordRule:'Use at least 8 characters. Letters, numbers and symbols are allowed.', emailLimit:'Supabase has temporarily limited confirmation emails. Please wait before trying again.', invalidEmail:'Enter a valid email address, for example name@gmail.com.', authNetwork:'Unable to reach the sign-in service. Check your connection and try again.', loginTab:'Sign in', registerTab:'Create account', adminPanel:'Admin review', reviewQueue:'Review submissions', pendingVendors:'Seller applications', pendingProducts:'Products awaiting review', approve:'Approve', reject:'Reject', noPending:'Nothing is waiting for review.', vendorApproved:'Seller approved.', productPublished:'Product published.', actionFailed:'Could not complete that action.'
   },
   fr: {
     campus:'LA MARKETPLACE DU CAMPUS', hero:'Tout le campus.\nAu même endroit.', heroSub:'Découvrez fournitures, repas, services et bonnes affaires proposés par la communauté DAUST.',
@@ -39,7 +39,7 @@ const copy = {
     authRequired:'Veuillez d’abord vous connecter.', success:'Votre demande a été envoyée.', close:'Fermer', viewShop:'Voir les produits', campusOnly:'Pensé pour la communauté DAUST',
     productPending:'Votre produit a été envoyé et attend une validation.', vendorPending:'Votre demande vendeur attend la validation de l’administration.',
     noVendor:'Vous n’avez pas encore de compte vendeur.', status:'Statut', myProducts:'Mes produits', menu:'Menu', language:'Langue', emptySearch:'Aucun résultat. Essayez une autre recherche.',
-    authHint:'Si la confirmation par e-mail est activée, vérifiez votre boîte de réception.', phoneDuplicate:'Ce numéro est déjà associé à un compte. Veuillez utiliser un autre numéro.', invalidPhone:'Saisissez un numéro valide avec indicatif, ou un numéro sénégalais valide.', passwordRule:'Utilisez au moins 8 caractères. Lettres, chiffres et symboles sont acceptés.', emailLimit:'Supabase a temporairement limité les e-mails de confirmation. Veuillez patienter avant de réessayer.', signupLimit:'Vous avez utilisé les 5 tentatives d’inscription autorisées pour cette adresse en une heure. Veuillez patienter avant de réessayer.', invalidEmail:'Saisissez une adresse e-mail valide, par exemple nom@gmail.com.', authNetwork:'Impossible de joindre le service de connexion. Vérifiez votre connexion et réessayez.', loginTab:'Connexion', registerTab:'Créer un compte', adminPanel:'Validation admin', reviewQueue:'Demandes à examiner', pendingVendors:'Demandes vendeurs', pendingProducts:'Produits à valider', approve:'Approuver', reject:'Refuser', noPending:'Aucune demande en attente.', vendorApproved:'Vendeur approuvé.', productPublished:'Produit publié.', actionFailed:'Impossible de terminer cette action.'
+    authHint:'Si la confirmation par e-mail est activée, vérifiez votre boîte de réception.', phoneDuplicate:'Ce numéro est déjà associé à un compte. Veuillez utiliser un autre numéro.', invalidPhone:'Saisissez un numéro valide avec indicatif, ou un numéro sénégalais valide.', passwordRule:'Utilisez au moins 8 caractères. Lettres, chiffres et symboles sont acceptés.', emailLimit:'Supabase a temporairement limité les e-mails de confirmation. Veuillez patienter avant de réessayer.', invalidEmail:'Saisissez une adresse e-mail valide, par exemple nom@gmail.com.', authNetwork:'Impossible de joindre le service de connexion. Vérifiez votre connexion et réessayez.', loginTab:'Connexion', registerTab:'Créer un compte', adminPanel:'Validation admin', reviewQueue:'Demandes à examiner', pendingVendors:'Demandes vendeurs', pendingProducts:'Produits à valider', approve:'Approuver', reject:'Refuser', noPending:'Aucune demande en attente.', vendorApproved:'Vendeur approuvé.', productPublished:'Produit publié.', actionFailed:'Impossible de terminer cette action.'
   }
 }
 
@@ -162,16 +162,6 @@ function App() {
     if (authMode === 'register' && !isValidPhone(phone)) { notify(t.invalidPhone); return }
     if (authMode === 'register' && password.length < 8) { notify(t.passwordRule); return }
     if (!isValidEmail(email)) { notify(t.invalidEmail); return }
-    const signupKey = `daust-shop-signup-attempts:${email}`
-    const signupWindowMs = 60 * 60 * 1000
-    if (authMode === 'register') {
-      try {
-        const saved = JSON.parse(localStorage.getItem(signupKey) || 'null')
-        if (saved && Date.now() - saved.startedAt < signupWindowMs && saved.count >= 5) { notify(t.signupLimit); return }
-        if (!saved || Date.now() - saved.startedAt >= signupWindowMs) localStorage.setItem(signupKey, JSON.stringify({startedAt:Date.now(),count:1}))
-        else localStorage.setItem(signupKey, JSON.stringify({...saved,count:saved.count+1}))
-      } catch { /* If browser storage is unavailable, Supabase still enforces its own limits. */ }
-    }
     setBusy(true)
     try {
       let result
