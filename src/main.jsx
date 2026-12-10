@@ -513,7 +513,7 @@ function App() {
   return <div className="app-shell">
     <div className="topline"><span>{t.campus}</span><span className="topline-right"><Globe2 size={13}/>{t.campusOnly}</span></div>
     <header className="header">
-      <a className="brand" href="#home" aria-label="DAUST SHOP home"><span className="brand-mark" aria-hidden="true"><span>D</span><b>S</b></span><span className="brand-name">DAUST <b>SHOP</b><small>Campus marketplace</small></span></a>
+      <a className="brand" href="#home" aria-label="DAUST SHOP home"><span className="brand-mark" aria-hidden="true"><span>D</span><b>S</b></span><span className="brand-name"><span className="brand-title">DAUST</span><b className="brand-title">SHOP</b><small>Campus marketplace</small></span></a>
       <nav className={mobileMenu?'nav nav-open':'nav'}>
         <a href="#categories" onClick={()=>setMobileMenu(false)}>{t.categories}</a>
         <a href="#products" onClick={()=>setMobileMenu(false)}>{t.explore}</a>
@@ -560,7 +560,7 @@ function App() {
         <button type="button" className="contact-action inapp-contact-action" onClick={()=>setModal('contactAdmin')}><span className="contact-symbol"><MessageCircle size={23}/></span><span><b>Inbox</b><small>{lang==='fr'?'Messagerie privée dans DAUST SHOP':'Private in-platform messages'}</small></span><ArrowRight size={17}/></button>
       </div>
     </section>
-    <footer className="footer"><a className="brand footer-brand" href="#home" aria-label="DAUST SHOP home"><span className="brand-mark" aria-hidden="true"><span>D</span><b>S</b></span><span className="brand-name">DAUST <b>SHOP</b><small>Campus marketplace</small></span></a><span>© {new Date().getFullYear()} DAUST SHOP · {t.campusOnly}</span><a href="#home">Back to top ↑</a></footer>
+    <footer className="footer"><a className="brand footer-brand" href="#home" aria-label="DAUST SHOP home"><span className="brand-mark" aria-hidden="true"><span>D</span><b>S</b></span><span className="brand-name"><span className="brand-title">DAUST</span><b className="brand-title">SHOP</b><small>Campus marketplace</small></span></a><span>© {new Date().getFullYear()} DAUST SHOP · {t.campusOnly}</span><a href="#home">Back to top ↑</a></footer>
 
     {notice&&<div className="toast" role="status">{notice}</div>}
     {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><section className="modal">
