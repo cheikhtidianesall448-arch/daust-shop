@@ -297,7 +297,7 @@ function App() {
     <section className="contact-payments" aria-label="Contact and payment details">
       <div className="contact-heading"><span className="section-kicker">{lang==='fr'?'CONTACT & PAIEMENT':'CONTACT & PAYMENT'}</span><h2>{lang==='fr'?'Une question ou un paiement ?':'Need help or making a payment?'}</h2></div>
       <div className="contact-actions">
-        <a className="contact-action whatsapp-action" href="https://wa.me/221771038889" target="_blank" rel="noreferrer"><span className="contact-symbol">◉</span><span><b>WhatsApp</b><small>+221 77 103 88 89</small></span><ArrowRight size={17}/></a>
+        <a className="contact-action whatsapp-action" href="https://wa.me/221771038889" target="_blank" rel="noreferrer"><span className="contact-symbol"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/WhatsApp_logo-color-vertical.svg/512px-WhatsApp_logo-color-vertical.svg.png" alt="WhatsApp logo" style={{width:'100%',height:'100%',objectFit:'contain'}}/></span><span><b>WhatsApp</b><small>+221 77 103 88 89</small></span><ArrowRight size={17}/></a>
         <div className="payment-card">
           <label htmlFor="payment-method">{lang==='fr'?'Choisir un moyen de paiement':'Choose a payment method'}</label>
           <select id="payment-method" value={paymentMethod} onChange={e=>openPaymentApp(e.target.value)}>
@@ -309,7 +309,7 @@ function App() {
       </div>
       <div className="mobile-payment-apps">
         <a className="payment-app-link wave-app-link" href={paymentAppLinks.wave.desktop} onClick={e=>{e.preventDefault();openPaymentApp('wave')}}>
-          <span className="payment-brand-icon wave-brand-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#1D9BF0"/><path d="M8 22c4-7 8-7 12 0s8 7 12 0" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round"/><path d="M12 16c3-4 5-4 8 0s5 4 8 0" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"/></svg></span>
+          <span className="payment-brand-icon wave-brand-icon"><img src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/3e/d1/71/3ed171e6-f436-8498-530d-ab849ee8b55e/AppIcon-0-0-1x_U007emarketing-0-1-0-85-220.png/640x640bb.webp" alt="Official Wave app icon" style={{width:'100%',height:'100%',objectFit:'cover'}}/></span>
           <span><b>Wave</b><small>{lang==='fr'?'Ouvrir l’application':'Open mobile app'}</small></span><ArrowRight size={16}/>
         </a>
         <a className="payment-app-link orange-app-link" href={paymentAppLinks.orange.desktop} onClick={e=>{e.preventDefault();openPaymentApp('orange')}}>
