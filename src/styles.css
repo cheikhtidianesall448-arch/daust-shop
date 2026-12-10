@@ -140,3 +140,13 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   .header > .brand .brand-logo { width:190px; height:56px; max-height:56px; }
   .footer > .footer-brand .brand-logo { width:180px; height:52px; }
 }
+
+/* Basket quantity controls and clear order lifecycle actions */
+.cart-quantity{display:inline-flex;align-items:center;gap:9px;margin-top:8px;padding:3px;border:1px solid #e3e9e5;border-radius:999px;background:#fff}
+.cart-quantity button{width:27px;height:27px;border:0;border-radius:50%;background:#edf3ef;color:#174c38;font-size:17px;line-height:1;cursor:pointer}
+.cart-quantity button:disabled{opacity:.35;cursor:not-allowed}
+.cart-quantity span{min-width:16px;text-align:center;font-size:12px;font-weight:800;color:var(--navy)}
+.order-card .payment-instruction-actions{display:flex;gap:8px;flex-wrap:wrap}
+.order-card .payment-instruction-actions .btn{flex:1;min-width:125px}
+.order-card>small{display:block;font-size:10px;color:#71818a}
+@media(max-width:430px){.order-card .payment-instruction-actions{flex-direction:column}.order-card .payment-instruction-actions .btn{width:100%}}
