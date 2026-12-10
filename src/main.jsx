@@ -84,16 +84,17 @@ function App() {
       desktop: 'https://www.wave.com/'
     },
     orange: {
-      android: 'https://play.google.com/store/apps/details?id=com.orange.mobile.orangemoney',
-      ios: 'https://apps.apple.com/sn/app/orange-money-senegal/id1447224280',
-      desktop: 'https://www.orange.sn/orange-money-app'
+      android: 'https://play.google.com/store/apps/details?id=com.orange.myorange.osn',
+      ios: 'https://apps.apple.com/sn/app/orange-max-it-s%C3%A9n%C3%A9gal/id1039327980',
+      mobile: 'https://onelink.to/6h78t2',
+      desktop: 'https://www.orange.sn/actualite/max-it-aksina'
     }
   }
   const openPaymentApp = method => {
     setPaymentMethod(method)
     const ua = navigator.userAgent || ''
     const platform = /iPhone|iPad|iPod/i.test(ua) ? 'ios' : /Android/i.test(ua) ? 'android' : 'desktop'
-    if (platform !== 'desktop') window.location.assign(paymentAppLinks[method][platform])
+    if (platform !== 'desktop') window.location.assign(method === 'orange' ? paymentAppLinks.orange.mobile : paymentAppLinks[method][platform])
   }
   const copyPaymentNumber = async () => { try { await navigator.clipboard.writeText(paymentNumber); notify(lang==='fr'?'Numéro copié.':'Number copied.') } catch { notify(paymentNumber) } }
   const [adminVendors,setAdminVendors] = useState([])
@@ -312,8 +313,8 @@ function App() {
           <span><b>Wave</b><small>{lang==='fr'?'Ouvrir l’application':'Open mobile app'}</small></span><ArrowRight size={16}/>
         </a>
         <a className="payment-app-link orange-app-link" href={paymentAppLinks.orange.desktop} onClick={e=>{e.preventDefault();openPaymentApp('orange')}}>
-          <span className="payment-brand-icon orange-brand-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#F58220"/><circle cx="20" cy="20" r="10" fill="none" stroke="#fff" strokeWidth="4"/><circle cx="20" cy="20" r="3" fill="#fff"/></svg></span>
-          <span><b>Orange Money</b><small>{lang==='fr'?'Ouvrir l’application':'Open mobile app'}</small></span><ArrowRight size={16}/>
+          <span className="payment-brand-icon orange-brand-icon"><img src="https://play-lh.googleusercontent.com/MXctfIs4JTG8rSwk1eUNCXlAxId6E9NCZDwywO9HGmvcJgnAiIEcQ3sqKqIWSIOHpdG2-TXTh8JVWyaPVJ1mDuw%3Dw240-h480" alt="Official Max it app icon"/></span>
+          <span><b>Max it · Orange Money</b><small>{lang==='fr'?'Ouvrir Max it':'Open Max it app'}</small></span><ArrowRight size={16}/>
         </a>
       </div>
     </section>
