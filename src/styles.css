@@ -70,3 +70,5 @@
 .admin-nav-link{color:#1d704d!important;font-weight:800!important}
 @media(min-width:701px){.modal:has(.admin-stats){width:min(92vw,850px)}}
 @media(max-width:700px){.admin-stats{gap:6px}.admin-stats>div{padding:10px}.admin-stats b{font-size:18px}.admin-stats small{font-size:9px}}
+
+@media(min-width:701px){.modal:has(.admin-stats){max-height:90vh;overflow-y:auto}}
