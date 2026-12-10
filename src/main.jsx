@@ -289,7 +289,7 @@ function App() {
     setMessageBusy(true)
     const {error}=await supabase.from('admin_messages').insert({sender_id:session.user.id,recipient_id:adminUserId,body})
     setMessageBusy(false)
-    if (error) notify(error.message); else { notify(lang==='fr'?'Message envoyé à l’administration.':'Message sent to the admin.'); setModal(''); if(isAdmin) await refreshAdminQueue() }
+    if (error) notify(error.message); else { notify(lang==='fr'?'Message envoyé à l’administration.':'Message sent to the admin.'); setModal(''); await refreshAccount(session); if(isAdmin) await refreshAdminQueue() }
   }
   const replyToUser = async recipientId => {
     const body=window.prompt(lang==='fr'?'Votre réponse à cet utilisateur :':'Your reply to this user:')
@@ -315,7 +315,7 @@ function App() {
       <div className="header-actions">
         <label className="language-select"><Globe2 size={16}/><select value={lang} onChange={e=>setLang(e.target.value)} aria-label={t.language}><option value="en">EN</option><option value="fr">FR</option></select><ChevronDown size={13}/></label>
         <button className="icon-btn basket-btn" onClick={()=>setModal('cart')} aria-label={t.cart}><ShoppingBag size={19}/>{cartCount>0&&<i>{cartCount}</i>}</button>
-        {session ? <div className="account-menu"><button className="account-btn" onClick={()=>setModal('account')}><UserRound size={17}/><span>{profile?.full_name?.split(' ')[0] || session.user.email?.split('@')[0]}</span><ChevronDown size={14}/></button></div> : <button className="btn btn-dark btn-small" onClick={()=>openAuth('login')}>{t.signIn}</button>}
+        {session ? <div className="account-menu"><button className="account-btn" onClick={async()=>{await refreshAccount(session);setModal('account')}}><UserRound size={17}/><span>{profile?.full_name?.split(' ')[0] || session.user.email?.split('@')[0]}</span><ChevronDown size={14}/></button></div> : <button className="btn btn-dark btn-small" onClick={()=>openAuth('login')}>{t.signIn}</button>}
         <button className="icon-btn mobile-toggle" onClick={()=>setMobileMenu(!mobileMenu)} aria-label={t.menu}>{mobileMenu?<X/>:<Menu/>}</button>
       </div>
     </header>
