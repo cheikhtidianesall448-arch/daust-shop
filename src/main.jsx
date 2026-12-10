@@ -61,6 +61,13 @@ const isValidPhone = value => /^\+?[1-9][0-9]{7,14}$/.test(value)
 function App() {
   const [lang,setLang] = useState('en')
   const t = copy[lang]
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const base = import.meta.env.BASE_URL
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(error => console.error('DAUST SHOP offline support could not be registered:', error))
+    }, { once: true })
+  }, [])
   const [session,setSession] = useState(null)
   const [profile,setProfile] = useState(null)
   const [products,setProducts] = useState([])
