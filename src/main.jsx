@@ -22,7 +22,7 @@ const copy = {
     authRequired:'Please sign in first.', success:'Your request was sent successfully.', close:'Close', viewShop:'Browse products', campusOnly:'Made for the DAUST community',
     productPending:'Your product was submitted and is waiting for review.', vendorPending:'Your seller application is waiting for admin approval.',
     noVendor:'You do not have a seller account yet.', status:'Status', myProducts:'My products', menu:'Menu', language:'Language', emptySearch:'No matches. Try another search.',
-    authHint:'If email confirmation is enabled, check your inbox before signing in.', phoneDuplicate:'This phone number is already linked to an account. Please use another number.', invalidPhone:'Enter a valid phone number with country code, or a valid Senegal number.', passwordRule:'Use at least 8 characters. Letters, numbers and symbols are allowed.', emailLimit:'Supabase has temporarily limited confirmation emails. Please wait before trying again.', invalidEmail:'Enter a valid email address, for example name@gmail.com.', authNetwork:'Unable to reach the sign-in service. Check your connection and try again.', loginTab:'Sign in', registerTab:'Create account', adminPanel:'Admin review', reviewQueue:'Review submissions', pendingVendors:'Seller applications', pendingProducts:'Products awaiting review', approve:'Approve', reject:'Reject', noPending:'Nothing is waiting for review.', vendorApproved:'Seller approved.', productPublished:'Product published.', actionFailed:'Could not complete that action.', orderPending:'New order', orderConfirmed:'Confirmed', orderPreparing:'Preparing', orderReady:'Ready for collection', orderShipped:'Shipped', orderCompleted:'Completed', orderCancelled:'Cancelled', acceptOrder:'Accept order', declineOrder:'Decline', startPreparing:'Start preparing', markReady:'Ready for collection', markShipped:'Mark as shipped', cancelOrder:'Cancel order', confirmDelivery:'Confirm received', paymentLabel:'Payment'
+    authHint:'If email confirmation is enabled, check your inbox before signing in.', phoneDuplicate:'This phone number is already linked to an account. Please use another number.', invalidPhone:'Enter a valid phone number with country code, or a valid Senegal number.', passwordRule:'Use at least 8 characters. Letters, numbers and symbols are allowed.', emailLimit:'Supabase has temporarily limited confirmation emails. Please wait before trying again.', invalidEmail:'Enter a valid email address, for example name@gmail.com.', authNetwork:'Unable to reach the sign-in service. Check your connection and try again.', loginTab:'Sign in', registerTab:'Create account', adminPanel:'Admin review', reviewQueue:'Review submissions', pendingVendors:'Seller applications', pendingProducts:'Products awaiting review', approve:'Approve', reject:'Reject', noPending:'Nothing is waiting for review.', vendorApproved:'Seller approved.', productPublished:'Product published.', actionFailed:'Could not complete that action.', outOfStock:'Out of stock', orderPending:'New order', orderConfirmed:'Confirmed', orderPreparing:'Preparing', orderReady:'Ready for collection', orderShipped:'Shipped', orderCompleted:'Completed', orderCancelled:'Cancelled', acceptOrder:'Accept order', declineOrder:'Decline', startPreparing:'Start preparing', markReady:'Ready for collection', markShipped:'Mark as shipped', cancelOrder:'Cancel order', confirmDelivery:'Confirm received', paymentLabel:'Payment'
   },
   fr: {
     campus:'LA MARKETPLACE DU CAMPUS', hero:'Tout le campus.\nAu même endroit.', heroSub:'Découvrez fournitures, repas, services et bonnes affaires proposés par la communauté DAUST.',
@@ -41,7 +41,7 @@ const copy = {
     authRequired:'Veuillez d’abord vous connecter.', success:'Votre demande a été envoyée.', close:'Fermer', viewShop:'Voir les produits', campusOnly:'Pensé pour la communauté DAUST',
     productPending:'Votre produit a été envoyé et attend une validation.', vendorPending:'Votre demande vendeur attend la validation de l’administration.',
     noVendor:'Vous n’avez pas encore de compte vendeur.', status:'Statut', myProducts:'Mes produits', menu:'Menu', language:'Langue', emptySearch:'Aucun résultat. Essayez une autre recherche.',
-    authHint:'Si la confirmation par e-mail est activée, vérifiez votre boîte de réception.', phoneDuplicate:'Ce numéro est déjà associé à un compte. Veuillez utiliser un autre numéro.', invalidPhone:'Saisissez un numéro valide avec indicatif, ou un numéro sénégalais valide.', passwordRule:'Utilisez au moins 8 caractères. Lettres, chiffres et symboles sont acceptés.', emailLimit:'Supabase a temporairement limité les e-mails de confirmation. Veuillez patienter avant de réessayer.', invalidEmail:'Saisissez une adresse e-mail valide, par exemple nom@gmail.com.', authNetwork:'Impossible de joindre le service de connexion. Vérifiez votre connexion et réessayez.', loginTab:'Connexion', registerTab:'Créer un compte', adminPanel:'Validation admin', reviewQueue:'Demandes à examiner', pendingVendors:'Demandes vendeurs', pendingProducts:'Produits à valider', approve:'Approuver', reject:'Refuser', noPending:'Aucune demande en attente.', vendorApproved:'Vendeur approuvé.', productPublished:'Produit publié.', actionFailed:'Impossible de terminer cette action.', orderPending:'Nouvelle commande', orderConfirmed:'Confirmée', orderPreparing:'En préparation', orderReady:'Prête à récupérer', orderShipped:'Expédiée', orderCompleted:'Terminée', orderCancelled:'Annulée', acceptOrder:'Accepter', declineOrder:'Refuser', startPreparing:'Commencer la préparation', markReady:'Prête à récupérer', markShipped:'Marquer comme expédiée', cancelOrder:'Annuler la commande', confirmDelivery:'Confirmer la réception', paymentLabel:'Paiement'
+    authHint:'Si la confirmation par e-mail est activée, vérifiez votre boîte de réception.', phoneDuplicate:'Ce numéro est déjà associé à un compte. Veuillez utiliser un autre numéro.', invalidPhone:'Saisissez un numéro valide avec indicatif, ou un numéro sénégalais valide.', passwordRule:'Utilisez au moins 8 caractères. Lettres, chiffres et symboles sont acceptés.', emailLimit:'Supabase a temporairement limité les e-mails de confirmation. Veuillez patienter avant de réessayer.', invalidEmail:'Saisissez une adresse e-mail valide, par exemple nom@gmail.com.', authNetwork:'Impossible de joindre le service de connexion. Vérifiez votre connexion et réessayez.', loginTab:'Connexion', registerTab:'Créer un compte', adminPanel:'Validation admin', reviewQueue:'Demandes à examiner', pendingVendors:'Demandes vendeurs', pendingProducts:'Produits à valider', approve:'Approuver', reject:'Refuser', noPending:'Aucune demande en attente.', vendorApproved:'Vendeur approuvé.', productPublished:'Produit publié.', actionFailed:'Impossible de terminer cette action.', outOfStock:'Rupture de stock', orderPending:'Nouvelle commande', orderConfirmed:'Confirmée', orderPreparing:'En préparation', orderReady:'Prête à récupérer', orderShipped:'Expédiée', orderCompleted:'Terminée', orderCancelled:'Annulée', acceptOrder:'Accepter', declineOrder:'Refuser', startPreparing:'Commencer la préparation', markReady:'Prête à récupérer', markShipped:'Marquer comme expédiée', cancelOrder:'Annuler la commande', confirmDelivery:'Confirmer la réception', paymentLabel:'Paiement'
   }
 }
 
@@ -125,13 +125,21 @@ function App() {
   const isAdmin = session?.user?.app_metadata?.role === 'admin'
 
   const refreshMarketplace = async () => {
-    const [{data: cats},{data: items}] = await Promise.all([
-      supabase.from('categories').select('*').eq('is_active',true).order('sort_order'),
-      supabase.from('products').select('*, vendors(store_name, vendor_type, contact_phone, wave_phone, maxit_phone)').eq('status','published').order('created_at',{ascending:false})
-    ])
-    setCategories(cats || [])
-    setProducts(items || [])
-    setLoading(false)
+    try {
+      const [{data: cats,error:categoryError},{data: items,error:productError}] = await Promise.all([
+        supabase.from('categories').select('*').eq('is_active',true).order('sort_order'),
+        supabase.from('products').select('*, vendors(store_name, vendor_type, contact_phone, wave_phone, maxit_phone)').eq('status','published').order('created_at',{ascending:false})
+      ])
+      if (categoryError) throw categoryError
+      if (productError) throw productError
+      setCategories(cats || [])
+      setProducts(items || [])
+    } catch(error) {
+      console.error('Marketplace loading failed:',error)
+      setNotice(t.error)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const refreshAdminQueue = async () => {
@@ -211,12 +219,15 @@ function App() {
     if (vendor?.id) {
       channel.on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:'vendor_id=eq.'+vendor.id},scheduleRefresh)
     }
+    if (isAdmin) {
+      channel.on('postgres_changes',{event:'*',schema:'public',table:'orders'},scheduleRefresh)
+    }
     channel.subscribe()
     return () => {
       window.clearTimeout(refreshTimer)
       supabase.removeChannel(channel)
     }
-  },[session?.user?.id,vendor?.id])
+  },[session?.user?.id,vendor?.id,isAdmin])
 
   useEffect(() => {
     if (!isAdmin) { seenVendorRequests.current=null; return }
@@ -278,6 +289,7 @@ function App() {
   }
   const addToCart = product => {
     if (isOwnProduct(product)) { editOwnProduct(product); return }
+    if (Number(product.stock_quantity||0) < 1) { notify(t.outOfStock); return }
     setCart(old => { const found=old.find(x=>x.id===product.id); return found ? old.map(x=>x.id===product.id?{...x,qty:x.qty+1}:x) : [...old,{...product,qty:1}] })
     notify(t.added)
   }
@@ -604,7 +616,7 @@ function App() {
       </section>
 
       <section className="content-section products-section" id="products"><div className="section-heading"><div><div className="section-kicker">02 / THE MARKET</div><h2>{t.featured}</h2></div><button className="filter-reset" onClick={()=>{setActiveCategory('all');setSearch('')}}><SlidersHorizontal size={15}/>{t.all}</button></div>
-        {loading?<div className="loading-state">{t.loading}</div>:visibleProducts.length===0?<div className="empty-state"><div className="empty-icon"><ShoppingBag size={30}/></div><h3>{search?t.emptySearch:t.noProducts}</h3><p>{search?'':t.noProductsSub}</p><button className="btn btn-outline" onClick={()=>setModal(vendor?.status==='approved'?'sellerDashboard':'vendor')}>{vendor?.status==='approved'?t.dashboard:t.vendor}<ArrowRight size={16}/></button></div>:<div className="product-grid">{visibleProducts.map(p=><article className={'product-card '+(isOwnProduct(p)?'own-product-card':'')} key={p.id} onClick={()=>isOwnProduct(p)&&editOwnProduct(p)} onKeyDown={e=>{if(isOwnProduct(p)&&(e.key==='Enter'||e.key===' ')){e.preventDefault();editOwnProduct(p)}}} role={isOwnProduct(p)?'button':undefined} tabIndex={isOwnProduct(p)?0:undefined}><div className="product-image">{p.image_path?<img src={p.image_path} alt={p.title} onError={e=>{e.currentTarget.style.display='none'}}/>:<div className="image-placeholder"><ShoppingBag size={35}/><span>DAUST SHOP</span></div>}<button className={'favorite-btn '+(favorites.includes(p.id)?'is-favorite':'')} onClick={e=>{e.stopPropagation();toggleFavorite(p)}} aria-label={t.favorites}><Heart size={18} fill={favorites.includes(p.id)?'currentColor':'none'}/></button></div><div className="product-info"><span className="product-vendor">{p.vendors?.store_name||'DAUST seller'}</span><h3>{p.title}</h3><p className="product-description">{p.description||' '}</p>{(p.vendors?.contact_phone||p.vendors?.wave_phone||p.vendors?.maxit_phone)&&<div className="product-payment">{p.vendors?.contact_phone&&<span>Contact: {p.vendors.contact_phone}</span>}{p.vendors?.wave_phone&&<span>Wave: {p.vendors.wave_phone}</span>}{p.vendors?.maxit_phone&&<span>Max it: {p.vendors.maxit_phone}</span>}</div>}<div className="product-bottom"><b>{money(p.price_xof)}</b><button onClick={e=>{e.stopPropagation();isOwnProduct(p)?editOwnProduct(p):addToCart(p)}} aria-label={isOwnProduct(p)?(lang==='fr'?'Modifier le produit':'Edit product'):t.add}>{isOwnProduct(p)?(lang==='fr'?'Modifier':'Edit'):<Plus size={17}/>}</button></div></div></article>)}</div>}
+        {loading?<div className="loading-state">{t.loading}</div>:visibleProducts.length===0?<div className="empty-state"><div className="empty-icon"><ShoppingBag size={30}/></div><h3>{search?t.emptySearch:t.noProducts}</h3><p>{search?'':t.noProductsSub}</p><button className="btn btn-outline" onClick={()=>setModal(vendor?.status==='approved'?'sellerDashboard':'vendor')}>{vendor?.status==='approved'?t.dashboard:t.vendor}<ArrowRight size={16}/></button></div>:<div className="product-grid">{visibleProducts.map(p=><article className={'product-card '+(isOwnProduct(p)?'own-product-card':'')} key={p.id} onClick={()=>isOwnProduct(p)&&editOwnProduct(p)} onKeyDown={e=>{if(isOwnProduct(p)&&(e.key==='Enter'||e.key===' ')){e.preventDefault();editOwnProduct(p)}}} role={isOwnProduct(p)?'button':undefined} tabIndex={isOwnProduct(p)?0:undefined}><div className="product-image">{p.image_path?<img src={p.image_path} alt={p.title} onError={e=>{e.currentTarget.style.display='none'}}/>:<div className="image-placeholder"><ShoppingBag size={35}/><span>DAUST SHOP</span></div>}<button className={'favorite-btn '+(favorites.includes(p.id)?'is-favorite':'')} onClick={e=>{e.stopPropagation();toggleFavorite(p)}} aria-label={t.favorites}><Heart size={18} fill={favorites.includes(p.id)?'currentColor':'none'}/></button></div><div className="product-info"><span className="product-vendor">{p.vendors?.store_name||'DAUST seller'}</span><h3>{p.title}</h3><p className="product-description">{p.description||' '}</p>{(p.vendors?.contact_phone||p.vendors?.wave_phone||p.vendors?.maxit_phone)&&<div className="product-payment">{p.vendors?.contact_phone&&<span>Contact: {p.vendors.contact_phone}</span>}{p.vendors?.wave_phone&&<span>Wave: {p.vendors.wave_phone}</span>}{p.vendors?.maxit_phone&&<span>Max it: {p.vendors.maxit_phone}</span>}</div>}<div className="product-bottom"><b>{money(p.price_xof)}</b><button disabled={!isOwnProduct(p)&&Number(p.stock_quantity||0)<1} onClick={e=>{e.stopPropagation();isOwnProduct(p)?editOwnProduct(p):addToCart(p)}} aria-label={isOwnProduct(p)?(lang==='fr'?'Modifier le produit':'Edit product'):Number(p.stock_quantity||0)<1?t.outOfStock:t.add}>{isOwnProduct(p)?(lang==='fr'?'Modifier':'Edit'):Number(p.stock_quantity||0)<1?t.outOfStock:<Plus size={17}/>}</button></div></div></article>)}</div>}
       </section>
 
       {vendor?.status==='approved'?<section className="seller-banner"><div className="seller-icon"><Store size={29}/></div><div><span className="section-kicker">DAUST SHOP SELLER</span><h2>{vendor.store_name}</h2><p>{lang==='fr'?'Votre boutique est active. Gérez vos produits et consultez vos statistiques.':'Your seller account is active. Manage your products and view your store analytics.'}</p></div><button className="btn btn-light" onClick={()=>setModal('sellerDashboard')}>{t.openSellerDashboard}<ArrowRight size={16}/></button></section>:<section className="seller-banner"><div className="seller-icon"><Store size={29}/></div><div><span className="section-kicker">GROW WITH THE COMMUNITY</span><h2>{t.vendor}</h2><p>{t.vendorSub}</p></div><button className="btn btn-light" onClick={()=>setModal('vendor')}>{t.apply}<ArrowRight size={16}/></button></section>}
