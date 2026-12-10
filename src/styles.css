@@ -99,3 +99,14 @@
 .order-card>strong{font-size:11px}
 .order-card>.btn{align-self:flex-start}
 @media(max-width:430px){.checkout-methods{grid-template-columns:1fr}.payment-instruction-actions{flex-direction:column}.payment-instruction-actions .btn{width:100%}}
+
+/* DAUST campus photo hero */
+.hero{background-color:#102a43;background-image:linear-gradient(90deg,rgba(8,25,40,.86) 0%,rgba(8,25,40,.68) 48%,rgba(8,25,40,.28) 100%),url('/daust-campus-bg.webp');background-size:cover;background-position:center 48%;grid-template-columns:1fr;min-height:520px;padding:88px 10%}
+.hero-copy{max-width:680px;z-index:1}
+.hero h1{color:#fff}
+.hero-copy>p{color:#edf2f5}
+.hero .eyebrow{color:#fff}
+.hero .hero-proof{color:#f0f4f7}
+.hero .proof-avatars i{border-color:#102a43}
+.hero-art{display:none}
+@media(max-width:700px){.hero{min-height:480px;padding:62px 7% 48px;background-position:55% center}.hero h1{font-size:clamp(38px,10vw,49px);letter-spacing:-2px}.hero-copy>p{font-size:13px;max-width:440px}}
