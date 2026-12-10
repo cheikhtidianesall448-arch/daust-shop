@@ -46,7 +46,7 @@ const copy = {
 const categoryIcons = { 'books-study-supplies':BookOpen, electronics:Laptop, 'clothing-accessories':Shirt, 'food-drinks':Utensils, services:Wrench, other:Grid2X2 }
 const categoryKeys = { 'books-study-supplies':'books', electronics:'electronics', 'clothing-accessories':'clothing', 'food-drinks':'food', services:'services', other:'other' }
 const money = value => new Intl.NumberFormat('fr-FR').format(Number(value || 0)) + ' FCFA'
-const isValidEmail = value => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(String(value || '').trim())
+const isValidEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value || '').trim())
 
 function App() {
   const [lang,setLang] = useState('en')
