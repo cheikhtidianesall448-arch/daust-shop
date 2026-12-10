@@ -21,7 +21,7 @@ const copy = {
     authRequired:'Please sign in first.', success:'Your request was sent successfully.', close:'Close', viewShop:'Browse products', campusOnly:'Made for the DAUST community',
     productPending:'Your product was submitted and is waiting for review.', vendorPending:'Your seller application is waiting for admin approval.',
     noVendor:'You do not have a seller account yet.', status:'Status', myProducts:'My products', menu:'Menu', language:'Language', emptySearch:'No matches. Try another search.',
-    authHint:'If email confirmation is enabled, check your inbox before signing in.', loginTab:'Sign in', registerTab:'Create account', adminPanel:'Admin review', reviewQueue:'Review submissions', pendingVendors:'Seller applications', pendingProducts:'Products awaiting review', approve:'Approve', reject:'Reject', noPending:'Nothing is waiting for review.', vendorApproved:'Seller approved.', productPublished:'Product published.', actionFailed:'Could not complete that action.'
+    authHint:'If email confirmation is enabled, check your inbox before signing in.', invalidEmail:'Enter a valid email address, for example name@gmail.com.', authNetwork:'Unable to reach the sign-in service. Check your connection and try again.', loginTab:'Sign in', registerTab:'Create account', adminPanel:'Admin review', reviewQueue:'Review submissions', pendingVendors:'Seller applications', pendingProducts:'Products awaiting review', approve:'Approve', reject:'Reject', noPending:'Nothing is waiting for review.', vendorApproved:'Seller approved.', productPublished:'Product published.', actionFailed:'Could not complete that action.'
   },
   fr: {
     campus:'LA MARKETPLACE DU CAMPUS', hero:'Tout le campus.\nAu même endroit.', heroSub:'Découvrez fournitures, repas, services et bonnes affaires proposés par la communauté DAUST.',
@@ -39,13 +39,14 @@ const copy = {
     authRequired:'Veuillez d’abord vous connecter.', success:'Votre demande a été envoyée.', close:'Fermer', viewShop:'Voir les produits', campusOnly:'Pensé pour la communauté DAUST',
     productPending:'Votre produit a été envoyé et attend une validation.', vendorPending:'Votre demande vendeur attend la validation de l’administration.',
     noVendor:'Vous n’avez pas encore de compte vendeur.', status:'Statut', myProducts:'Mes produits', menu:'Menu', language:'Langue', emptySearch:'Aucun résultat. Essayez une autre recherche.',
-    authHint:'Si la confirmation par e-mail est activée, vérifiez votre boîte de réception.', loginTab:'Connexion', registerTab:'Créer un compte', adminPanel:'Validation admin', reviewQueue:'Demandes à examiner', pendingVendors:'Demandes vendeurs', pendingProducts:'Produits à valider', approve:'Approuver', reject:'Refuser', noPending:'Aucune demande en attente.', vendorApproved:'Vendeur approuvé.', productPublished:'Produit publié.', actionFailed:'Impossible de terminer cette action.'
+    authHint:'Si la confirmation par e-mail est activée, vérifiez votre boîte de réception.', invalidEmail:'Saisissez une adresse e-mail valide, par exemple nom@gmail.com.', authNetwork:'Impossible de joindre le service de connexion. Vérifiez votre connexion et réessayez.', loginTab:'Connexion', registerTab:'Créer un compte', adminPanel:'Validation admin', reviewQueue:'Demandes à examiner', pendingVendors:'Demandes vendeurs', pendingProducts:'Produits à valider', approve:'Approuver', reject:'Refuser', noPending:'Aucune demande en attente.', vendorApproved:'Vendeur approuvé.', productPublished:'Produit publié.', actionFailed:'Impossible de terminer cette action.'
   }
 }
 
 const categoryIcons = { 'books-study-supplies':BookOpen, electronics:Laptop, 'clothing-accessories':Shirt, 'food-drinks':Utensils, services:Wrench, other:Grid2X2 }
 const categoryKeys = { 'books-study-supplies':'books', electronics:'electronics', 'clothing-accessories':'clothing', 'food-drinks':'food', services:'services', other:'other' }
 const money = value => new Intl.NumberFormat('fr-FR').format(Number(value || 0)) + ' FCFA'
+const isValidEmail = value => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(String(value || '').trim())
 
 function App() {
   const [lang,setLang] = useState('en')
@@ -141,17 +142,40 @@ function App() {
   }
 
   const submitAuth = async e => {
-    e.preventDefault(); setBusy(true)
+    e.preventDefault()
+    if (busy) return
     const form = new FormData(e.currentTarget)
-    const email=form.get('email'), password=form.get('password')
-    let result
-    if (authMode==='register') {
-      result = await supabase.auth.signUp({email,password,options:{data:{full_name:form.get('full_name'),phone:form.get('phone')}}})
-      if (!result.error && !result.data.session) notify(t.authHint)
-    } else result = await supabase.auth.signInWithPassword({email,password})
-    setBusy(false)
-    if (result.error) notify(result.error.message)
-    else if (authMode==='login' || result.data.session) { setModal(''); notify(t.success); await refreshAccount(result.data.session) }
+    const email = String(form.get('email') || '').trim().toLowerCase()
+    const password = String(form.get('password') || '')
+    if (!isValidEmail(email)) { notify(t.invalidEmail); return }
+    setBusy(true)
+    try {
+      let result
+      if (authMode === 'register') {
+        result = await supabase.auth.signUp({email,password,options:{data:{full_name:String(form.get('full_name') || '').trim(),phone:String(form.get('phone') || '').trim()}}})
+        if (!result.error && !result.data.session) notify(t.authHint)
+      } else {
+        result = await supabase.auth.signInWithPassword({email,password})
+      }
+      if (result.error) {
+        const code = result.error.code || ''
+        if (code === 'email_not_confirmed') notify(t.authHint)
+        else if (code === 'invalid_credentials') notify(lang === 'fr' ? 'Adresse e-mail ou mot de passe incorrect.' : 'Email or password is incorrect.')
+        else notify(result.error.message || t.error)
+        return
+      }
+      if (authMode === 'login' && !result.data.session) { notify(t.authNetwork); return }
+      if (authMode === 'login' || result.data.session) {
+        setModal('')
+        notify(t.success)
+        await refreshAccount(result.data.session)
+      }
+    } catch (error) {
+      console.error('Authentication error:', error)
+      notify(t.authNetwork)
+    } finally {
+      setBusy(false)
+    }
   }
 
   const submitVendor = async e => {
@@ -239,7 +263,7 @@ function App() {
     {notice&&<div className="toast" role="status">{notice}</div>}
     {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><section className="modal">
       <button className="modal-close" onClick={()=>setModal('')} aria-label={t.close}><X size={20}/></button>
-      {modal==='auth'&&<><div className="modal-mark">DS</div><div className="section-kicker">{t.campus}</div><h2>{authMode==='login'?t.welcome:t.join}</h2><p className="modal-sub">{authMode==='login'?t.signIn:t.create}</p><div className="auth-tabs"><button className={authMode==='login'?'tab-active':''} onClick={()=>setAuthMode('login')}>{t.loginTab}</button><button className={authMode==='register'?'tab-active':''} onClick={()=>setAuthMode('register')}>{t.registerTab}</button></div><form onSubmit={submitAuth} className="form-stack">{authMode==='register'&&<><label>{t.fullName}<input name="full_name" required minLength="2"/></label><label>{t.phone}<input name="phone" type="tel"/></label></>}<label>{t.email}<input name="email" type="email" required autoComplete="email"/></label><label>{t.password}<input name="password" type="password" required minLength="6" autoComplete={authMode==='login'?'current-password':'new-password'}/></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':authMode==='login'?t.signIn:t.signUp}<ArrowRight size={16}/></button></form><p className="fine-print">{t.authHint}</p></>}
+      {modal==='auth'&&<><div className="modal-mark">DS</div><div className="section-kicker">{t.campus}</div><h2>{authMode==='login'?t.welcome:t.join}</h2><p className="modal-sub">{authMode==='login'?t.signIn:t.create}</p><div className="auth-tabs"><button className={authMode==='login'?'tab-active':''} onClick={()=>setAuthMode('login')}>{t.loginTab}</button><button className={authMode==='register'?'tab-active':''} onClick={()=>setAuthMode('register')}>{t.registerTab}</button></div><form onSubmit={submitAuth} className="form-stack">{authMode==='register'&&<><label>{t.fullName}<input name="full_name" required minLength="2"/></label><label>{t.phone}<input name="phone" type="tel"/></label></>}<label>{t.email}<input name="email" type="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck="false" placeholder="name@gmail.com"/></label><label>{t.password}<input name="password" type="password" required minLength="6" autoComplete={authMode==='login'?'current-password':'new-password'}/></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':authMode==='login'?t.signIn:t.signUp}<ArrowRight size={16}/></button></form><p className="fine-print">{t.authHint}</p></>}
 
       {modal==='vendor'&&<><div className="modal-mark"><Store/></div><div className="section-kicker">SELL ON CAMPUS</div><h2>{t.vendor}</h2><p className="modal-sub">{t.vendorSub}</p>{vendor?<div className="status-panel"><b>{vendor.store_name}</b><span>{t.status}: <strong>{vendor.status}</strong></span>{vendor.status==='approved'&&<button className="btn btn-orange btn-full" onClick={()=>setModal('addProduct')}><Plus size={17}/>{t.addProduct}</button>}<button className="btn btn-outline btn-full" onClick={()=>setModal('account')}>{t.dashboard}</button></div>:<form onSubmit={submitVendor} className="form-stack"><label>{t.storeName}<input name="store_name" required/></label><label>{t.vendorType}<select name="vendor_type"><option value="student_vendor">{t.studentVendor}</option><option value="cafeteria">{t.cafeteria}</option></select></label><label>{t.description}<textarea name="description" rows="3"/></label><label>{t.phone}<input name="contact_phone" type="tel"/></label><button className="btn btn-orange btn-full" disabled={busy}>{busy?'…':t.apply}<ArrowRight size={16}/></button></form>}</>}
 
