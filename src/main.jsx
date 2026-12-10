@@ -518,7 +518,6 @@ function App() {
         <a href="#categories" onClick={()=>setMobileMenu(false)}>{t.categories}</a>
         <a href="#products" onClick={()=>setMobileMenu(false)}>{t.explore}</a>
         <button className="nav-link" onClick={()=>{setModal(vendor?.status==='approved'?'sellerDashboard':'vendor');setMobileMenu(false)}}>{vendor?.status==='approved'?t.dashboard:t.vendor}</button>
-        <button className="nav-link" onClick={()=>{setModal('contactAdmin');setMobileMenu(false)}}><MessageCircle size={15}/> {lang==='fr'?'Contacter l’administration':'Message admin'}</button>
         {isAdmin&&<button className="nav-link admin-nav-link" onClick={async()=>{await refreshAdminQueue();setModal('admin');setMobileMenu(false)}}><ShieldCheck size={15}/> {lang==='fr'?'Administration':'Admin dashboard'}</button>}
       </nav>
       <div className="header-actions">
