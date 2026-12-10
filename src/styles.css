@@ -130,3 +130,13 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   .brand-name small{font-size:8px}
   .footer-brand .brand-name{font-size:11px}
 }
+
+
+/* Ensure the official DAUST SHOP image logo is visible in the app header and footer. */
+.header > .brand { display:flex; align-items:center; flex:0 0 auto; min-width:0; }
+.header > .brand .brand-logo { display:block; width:248px; height:72px; max-width:100%; max-height:72px; object-fit:contain; object-position:left center; opacity:1; visibility:visible; }
+.footer > .footer-brand .brand-logo { display:block; width:210px; height:58px; max-width:100%; object-fit:contain; object-position:left center; opacity:1; visibility:visible; }
+@media (max-width:700px) {
+  .header > .brand .brand-logo { width:190px; height:56px; max-height:56px; }
+  .footer > .footer-brand .brand-logo { width:180px; height:52px; }
+}
