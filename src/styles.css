@@ -389,3 +389,23 @@ body{background:#f7f8fa;color:#243746;font-family:'DM Sans',sans-serif;letter-sp
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* Clean, consistent account and public member identity */
+.header-avatar{width:27px;height:27px;border-radius:50%;object-fit:cover;border:1px solid #e5eaf0}
+.account-profile-head{display:flex;align-items:center;gap:16px;margin:4px 0 18px}
+.account-avatar,.profile-photo-preview{width:76px;height:76px;flex:0 0 76px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#edf2f6;color:#496174;border:3px solid #fff;box-shadow:0 0 0 1px #dfe6eb}
+.account-avatar img,.profile-photo-preview img{width:100%;height:100%;object-fit:cover}
+.account-profile-copy{min-width:0}
+.account-profile-copy h2{margin:5px 0 4px}
+.account-profile-copy .modal-sub{margin:0;overflow-wrap:anywhere}
+.profile-edit-trigger{margin:0 0 18px}
+.profile-photo-editor{display:flex;align-items:center;gap:16px;padding:16px;margin:16px 0 20px;background:#f7f9fb;border:1px solid #e8edf1;border-radius:12px}
+.profile-photo-preview{width:82px;height:82px;flex-basis:82px}
+.profile-photo-actions{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.profile-photo-actions .btn{cursor:pointer}
+.profile-photo-actions small{font-size:10px;color:#7b8995}
+.seller-identity{display:flex;align-items:center;gap:7px;letter-spacing:.4px!important}
+.seller-avatar{width:23px;height:23px;flex:0 0 23px;border-radius:50%;object-fit:cover;border:1px solid #e3e9ed}
+.seller-avatar-empty{display:grid;place-items:center;background:#edf2f6;color:#65798a}
+.account-btn{display:flex;align-items:center;gap:8px}
+@media(max-width:700px){.account-profile-head{align-items:flex-start}.profile-photo-editor{align-items:flex-start}.profile-photo-actions .btn{font-size:11px;padding:10px 12px}}
