@@ -195,3 +195,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  .order-extra-actions{flex-direction:column}
  .order-extra-actions .btn{width:100%}
 }
+
+.text-review-link{display:block;margin-top:5px;padding:0;border:0;background:transparent;color:#687f71;font-size:10px;text-decoration:underline;text-underline-offset:3px}
+.unread-count{align-self:flex-end;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#e98737;color:#fff;font-size:10px;font-style:normal;font-weight:800;display:grid;place-items:center}
+.product-review-row{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:14px 0;border-bottom:1px solid #eceeea}
+.product-review-row>b{color:#c18230;font-size:13px;letter-spacing:1px}
+.product-review-row>small{font-size:10px;color:#87938b}
+.product-review-row>p{grid-column:1/-1;margin:0;color:#43545e;font-size:12px;line-height:1.6;white-space:pre-wrap}
+.product-review-row>span{grid-column:1/-1;color:#4b8668;font-size:9px;font-weight:700}
