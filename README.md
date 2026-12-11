@@ -13,7 +13,10 @@ A responsive bilingual campus marketplace for the DAUST community. English is th
 - Server-authoritative order snapshots: product names, prices, totals, seller payment details and stock are verified in Postgres
 - Wave and Orange Money / Max it payment instructions, customer payment declaration and seller confirmation
 - Separate payment and fulfilment statuses: pending, confirmed, preparing, ready for collection, shipped, completed and cancelled
-- Realtime refresh for marketplace products, account orders, seller orders and account messages
+- Buyer–seller private conversations with realtime messages, incoming read receipts and unread counters
+- Verified product reviews and ratings, restricted to paid and completed orders
+- Order dispute reporting for buyers and sellers, with an administrator case queue and resolution notes
+- Realtime refresh for marketplace products, orders, messages, reviews and disputes
 - Supabase Row Level Security and database-enforced ownership/status transitions
 
 ## Technology
