@@ -203,3 +203,5 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .product-review-row>small{font-size:10px;color:#87938b}
 .product-review-row>p{grid-column:1/-1;margin:0;color:#43545e;font-size:12px;line-height:1.6;white-space:pre-wrap}
 .product-review-row>span{grid-column:1/-1;color:#4b8668;font-size:9px;font-weight:700}
+
+@media(min-width:701px){.modal:has(.marketplace-chat-layout){width:min(92vw,860px);max-height:90vh}}
