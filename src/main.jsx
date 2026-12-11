@@ -220,6 +220,34 @@ function App() {
     else { setAdminVendors([]); setAdminProducts([]) }
   }
 
+  const refreshConversationInbox = async current => {
+    if (!current?.user?.id) return
+    const [{data:buyerRows},{data:sellerRows},{data:unreadRows}] = await Promise.all([
+      supabase.from('marketplace_conversations').select('*').eq('buyer_id',current.user.id).order('updated_at',{ascending:false}),
+      supabase.from('marketplace_conversations').select('*').eq('seller_id',current.user.id).order('updated_at',{ascending:false}),
+      supabase.from('marketplace_messages').select('conversation_id').neq('sender_id',current.user.id).is('read_at',null)
+    ])
+    const rows=new Map([...(buyerRows||[]),...(sellerRows||[])].map(row=>[row.id,row]))
+    setMarketplaceConversations([...rows.values()].sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at)))
+    const unread={}
+    ;(unreadRows||[]).forEach(row=>{unread[row.conversation_id]=(unread[row.conversation_id]||0)+1})
+    setUnreadConversations(unread)
+  }
+
+  const refreshDisputes = async current => {
+    if (!current?.user?.id) return
+    const [{data:buyerRows},{data:sellerRows}] = await Promise.all([
+      supabase.from('order_disputes').select('*').eq('buyer_id',current.user.id).order('created_at',{ascending:false}),
+      supabase.from('order_disputes').select('*').eq('seller_id',current.user.id).order('created_at',{ascending:false})
+    ])
+    const rows=new Map([...(buyerRows||[]),...(sellerRows||[])].map(row=>[row.id,row]))
+    setOrderDisputes([...rows.values()].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)))
+    if (current.user.app_metadata?.role==='admin') {
+      const {data}=await supabase.from('order_disputes').select('*, orders(company_name,customer_name,total_xof)').order('created_at',{ascending:false}).limit(100)
+      setAdminDisputes(data||[])
+    }
+  }
+
   useEffect(() => {
     let alive = true
     supabase.auth.getSession().then(async ({data}) => {
@@ -238,12 +266,20 @@ function App() {
   // Realtime replaces frequent full-account polling, reducing unnecessary Data API traffic.
   useEffect(() => {
     if (!session?.user?.id) return
-    let refreshTimer
+    let refreshTimer,conversationTimer,disputeTimer
     const scheduleRefresh = () => {
       window.clearTimeout(refreshTimer)
       refreshTimer = window.setTimeout(() => {
         refreshAccount(session).catch(error => console.error('Account refresh failed:', error))
       }, 180)
+    }
+    const scheduleConversationRefresh=()=>{
+      window.clearTimeout(conversationTimer)
+      conversationTimer=window.setTimeout(()=>refreshConversationInbox(session).catch(error=>console.error('Conversation refresh failed:',error)),180)
+    }
+    const scheduleDisputeRefresh=()=>{
+      window.clearTimeout(disputeTimer)
+      disputeTimer=window.setTimeout(()=>refreshDisputes(session).catch(error=>console.error('Dispute refresh failed:',error)),180)
     }
     const channel = supabase.channel('marketplace-user-' + session.user.id)
       .on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:'customer_id=eq.'+session.user.id},scheduleRefresh)
@@ -251,14 +287,14 @@ function App() {
       .on('postgres_changes',{event:'*',schema:'public',table:'admin_messages',filter:'sender_id=eq.'+session.user.id},scheduleRefresh)
       .on('postgres_changes',{event:'*',schema:'public',table:'products'},()=>refreshMarketplace().catch(error=>console.error('Marketplace refresh failed:',error)))
       .on('postgres_changes',{event:'*',schema:'public',table:'vendors',filter:'owner_id=eq.'+session.user.id},scheduleRefresh)
-      .on('postgres_changes',{event:'*',schema:'public',table:'marketplace_conversations'},scheduleRefresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'marketplace_conversations'},scheduleConversationRefresh)
       .on('postgres_changes',{event:'*',schema:'public',table:'marketplace_messages'},payload=>{
-        scheduleRefresh()
+        scheduleConversationRefresh()
         if(payload.new?.conversation_id===activeConversationId){
-          supabase.from('marketplace_messages').select('*').eq('conversation_id',activeConversationId).order('created_at',{ascending:true}).then(({data})=>setConversationMessages(data||[]))
+          loadConversationMessages(activeConversationId)
         }
       })
-      .on('postgres_changes',{event:'*',schema:'public',table:'order_disputes'},scheduleRefresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'order_disputes'},scheduleDisputeRefresh)
       .on('postgres_changes',{event:'*',schema:'public',table:'product_reviews'},()=>refreshMarketplace().catch(error=>console.error(error)))
     if (vendor?.id) {
       channel.on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:'vendor_id=eq.'+vendor.id},scheduleRefresh)
@@ -269,6 +305,8 @@ function App() {
     channel.subscribe()
     return () => {
       window.clearTimeout(refreshTimer)
+      window.clearTimeout(conversationTimer)
+      window.clearTimeout(disputeTimer)
       supabase.removeChannel(channel)
     }
   },[session?.user?.id,vendor?.id,isAdmin,activeConversationId])
@@ -513,7 +551,7 @@ function App() {
           } else throw created.error
         } else conversation=created.data
       }
-      await refreshAccount(session)
+      await refreshConversationInbox(session)
       setActiveConversationId(conversation.id)
       setModal('messages')
     } catch(error) {
@@ -535,7 +573,7 @@ function App() {
     if (error) { notify(error.message); return }
     form.reset()
     await loadConversationMessages(activeConversationId)
-    await refreshAccount(session)
+    await refreshConversationInbox(session)
   }
 
   const openProductReviews = async product => {
@@ -589,7 +627,7 @@ function App() {
     setBusy(false)
     if (error) { notify(error.code==='23505'?(lang==='fr'?'Un signalement existe déjà pour cette commande.':'A report already exists for this order.'):error.message); return }
     setDisputeOrder(null); setModal('account')
-    await refreshAccount(session)
+    await refreshDisputes(session)
     notify(lang==='fr'?'Signalement envoyé à l’administration.':'Your report was sent to the administrator.')
   }
 
@@ -604,7 +642,7 @@ function App() {
     }).eq('id',dispute.id)
     setBusy(false)
     if (error) { notify(error.message); return }
-    await refreshAdminQueue()
+    await refreshDisputes(session)
     notify(lang==='fr'?'Dossier mis à jour.':'Dispute updated.')
   }
 
