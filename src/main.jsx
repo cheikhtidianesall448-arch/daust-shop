@@ -118,6 +118,7 @@ function App() {
   const [unreadConversations,setUnreadConversations] = useState({})
   const [selectedReviewProduct,setSelectedReviewProduct] = useState(null)
   const [selectedProductReviews,setSelectedProductReviews] = useState([])
+  const conversationThreadRef = useRef(null)
   const [conversationMessages,setConversationMessages] = useState([])
   const [myReviews,setMyReviews] = useState([])
   const [productRatings,setProductRatings] = useState({})
@@ -514,7 +515,6 @@ function App() {
       await refreshAccount(session)
       setActiveConversationId(conversation.id)
       setModal('messages')
-      await loadConversationMessages(conversation.id)
     } catch(error) {
       notify(error?.message||t.actionFailed)
     } finally { setBusy(false) }
@@ -523,7 +523,8 @@ function App() {
   const sendMarketplaceMessage = async e => {
     e.preventDefault()
     if (!session||!activeConversationId||messageBusy) return
-    const body=String(new FormData(e.currentTarget).get('message')||'').trim()
+    const form=e.currentTarget
+    const body=String(new FormData(form).get('message')||'').trim()
     if (!body) return
     setMessageBusy(true)
     const {error}=await supabase.from('marketplace_messages').insert({
@@ -531,7 +532,7 @@ function App() {
     })
     setMessageBusy(false)
     if (error) { notify(error.message); return }
-    e.currentTarget.reset()
+    form.reset()
     await loadConversationMessages(activeConversationId)
     await refreshAccount(session)
   }
@@ -609,6 +610,11 @@ function App() {
   useEffect(() => {
     loadConversationMessages(activeConversationId)
   },[activeConversationId])
+
+  useEffect(() => {
+    const thread=conversationThreadRef.current
+    if (thread) thread.scrollTop=thread.scrollHeight
+  },[conversationMessages,activeConversationId])
 
   const submitAuth = async e => {
     e.preventDefault()
@@ -838,7 +844,7 @@ function App() {
 
       {modal==='cart'&&<><div className="section-kicker">DAUST SHOP</div><h2>{t.cart}</h2>{cart.length===0?<p className="modal-sub">{t.emptyCart}</p>:<><div className="cart-list">{cart.map(item=><div className="cart-row" key={item.id}><div><b>{item.title}</b><small>{money(item.price_xof)} × {item.qty}</small><div className="cart-quantity"><button type="button" aria-label="Decrease quantity" onClick={()=>setCart(old=>old.map(x=>x.id===item.id?{...x,qty:Math.max(1,x.qty-1)}:x))}>−</button><span>{item.qty}</span><button type="button" aria-label="Increase quantity" disabled={item.qty>=Number(item.stock_quantity??99)} onClick={()=>setCart(old=>old.map(x=>x.id===item.id?{...x,qty:Math.min(Number(x.stock_quantity??99),x.qty+1)}:x))}>+</button></div></div><button onClick={()=>setCart(old=>old.filter(x=>x.id!==item.id))}>{t.remove}</button></div>)}</div><div className="cart-total"><span>{t.subtotal}</span><b>{money(cart.reduce((n,p)=>n+Number(p.price_xof)*p.qty,0))}</b></div><button className="btn btn-orange btn-full" onClick={startCheckout}>{t.checkout}</button><p className="fine-print">{t.checkoutNote}</p></>}</>}
 
-      {modal==='messages'&&<><div className="modal-mark"><MessageCircle/></div><div className="section-kicker">DAUST SHOP</div><h2>{t.marketplaceMessages}</h2><div className="marketplace-chat-layout"><aside className="conversation-list">{marketplaceConversations.length===0?<p className="fine-print">{t.noConversations}</p>:marketplaceConversations.map(conversation=><button type="button" className={'conversation-item '+(activeConversationId===conversation.id?'active':'')} key={conversation.id} onClick={()=>setActiveConversationId(conversation.id)}><b>{conversation.buyer_id===session?.user.id?conversation.seller_name:conversation.buyer_name}</b><small>{conversation.buyer_id===session?.user.id?'Seller':'Buyer'} · {new Date(conversation.updated_at).toLocaleDateString()}</small>{unreadConversations[conversation.id]>0&&<i className="unread-count">{unreadConversations[conversation.id]}</i>}</button>)}</aside><div className="conversation-panel">{marketplaceConversations.find(c=>c.id===activeConversationId)?<><div className="conversation-heading"><b>{marketplaceConversations.find(c=>c.id===activeConversationId)?.buyer_id===session?.user.id?marketplaceConversations.find(c=>c.id===activeConversationId)?.seller_name:marketplaceConversations.find(c=>c.id===activeConversationId)?.buyer_name}</b><small>{lang==='fr'?'Conversation privée':'Private conversation'}</small></div><div className="conversation-thread">{conversationMessages.map(message=><div className={'chat-bubble '+(message.sender_id===session?.user.id?'mine':'theirs')} key={message.id}><p>{message.body}</p><small>{new Date(message.created_at).toLocaleString()}</small></div>)}</div><form className="chat-compose" onSubmit={sendMarketplaceMessage}><textarea name="message" rows="2" maxLength="3000" required placeholder={t.writeMessage}/><button className="btn btn-orange" disabled={messageBusy}>{messageBusy?'…':t.sendMessage}</button></form></>:<div className="empty-chat"><MessageCircle size={28}/><p>{t.noConversations}</p></div>}</div></div></>}
+      {modal==='messages'&&<><div className="modal-mark"><MessageCircle/></div><div className="section-kicker">DAUST SHOP</div><h2>{t.marketplaceMessages}</h2><div className="marketplace-chat-layout"><aside className="conversation-list">{marketplaceConversations.length===0?<p className="fine-print">{t.noConversations}</p>:marketplaceConversations.map(conversation=><button type="button" className={'conversation-item '+(activeConversationId===conversation.id?'active':'')} key={conversation.id} onClick={()=>setActiveConversationId(conversation.id)}><b>{conversation.buyer_id===session?.user.id?conversation.seller_name:conversation.buyer_name}</b><small>{conversation.buyer_id===session?.user.id?'Seller':'Buyer'} · {new Date(conversation.updated_at).toLocaleDateString()}</small>{unreadConversations[conversation.id]>0&&<i className="unread-count">{unreadConversations[conversation.id]}</i>}</button>)}</aside><div className="conversation-panel">{marketplaceConversations.find(c=>c.id===activeConversationId)?<><div className="conversation-heading"><b>{marketplaceConversations.find(c=>c.id===activeConversationId)?.buyer_id===session?.user.id?marketplaceConversations.find(c=>c.id===activeConversationId)?.seller_name:marketplaceConversations.find(c=>c.id===activeConversationId)?.buyer_name}</b><small>{lang==='fr'?'Conversation privée':'Private conversation'}</small></div><div className="conversation-thread" ref={conversationThreadRef}>{conversationMessages.map(message=><div className={'chat-bubble '+(message.sender_id===session?.user.id?'mine':'theirs')} key={message.id}><p>{message.body}</p><small>{new Date(message.created_at).toLocaleString()}</small></div>)}</div><form className="chat-compose" onSubmit={sendMarketplaceMessage}><textarea name="message" rows="2" maxLength="3000" required placeholder={t.writeMessage}/><button className="btn btn-orange" disabled={messageBusy}>{messageBusy?'…':t.sendMessage}</button></form></>:<div className="empty-chat"><MessageCircle size={28}/><p>{t.noConversations}</p></div>}</div></div></>}
 
       {modal==='productReviews'&&selectedReviewProduct&&<><div className="modal-mark">★</div><div className="section-kicker">DAUST SHOP</div><h2>{selectedReviewProduct.title}</h2><p className="modal-sub">{lang==='fr'?'Avis des acheteurs vérifiés':'Verified buyer reviews'}</p>{selectedProductReviews.length===0?<p className="fine-print">{lang==='fr'?'Aucun avis pour le moment.':'No reviews yet.'}</p>:selectedProductReviews.map((review,index)=><div className="product-review-row" key={index}><b>{'★'.repeat(review.rating)}{'☆'.repeat(5-review.rating)}</b><small>{new Date(review.created_at).toLocaleDateString()}</small>{review.body&&<p>{review.body}</p>}<span>{lang==='fr'?'Achat vérifié':'Verified purchase'}</span></div>)}</>}
 
