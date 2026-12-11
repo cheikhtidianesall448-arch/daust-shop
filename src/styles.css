@@ -420,3 +420,15 @@ body{background:#f7f8fa;color:#243746;font-family:'DM Sans',sans-serif;letter-sp
 .product-card{overflow:hidden}
 .product-vendor{min-height:25px}
 .product-info h3{letter-spacing:-.2px}
+
+
+.avatar-crop-panel{margin:16px 0 20px;padding:16px;border:1px solid #e3e9ef;border-radius:14px;background:#f8fafc}
+.avatar-crop-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;color:#182b3b;font-size:13px}
+.avatar-crop-heading span{font-size:11px;color:#758493}
+.avatar-crop-stage{width:min(100%,260px);aspect-ratio:1;margin:0 auto 16px;overflow:hidden;border-radius:14px;background:#e9eef2;position:relative}
+.avatar-crop-stage img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .12s ease}
+.avatar-crop-controls{display:grid;grid-template-columns:1fr;gap:10px}
+.avatar-crop-controls label{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:12px;font-size:12px;color:#4d6070}
+.avatar-crop-controls input[type=range]{width:100%;accent-color:#ed8a24}
+.avatar-crop-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:15px}
+@media(max-width:520px){.avatar-crop-panel{padding:12px}.avatar-crop-stage{width:min(100%,230px)}.avatar-crop-actions .btn{flex:1}}
