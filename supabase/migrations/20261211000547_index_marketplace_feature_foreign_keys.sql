@@ -1,0 +1,11 @@
+create index if not exists marketplace_conversations_vendor_id_idx on public.marketplace_conversations(vendor_id);
+create index if not exists marketplace_conversations_product_id_idx on public.marketplace_conversations(product_id);
+create index if not exists marketplace_conversations_order_id_idx on public.marketplace_conversations(order_id);
+create index if not exists marketplace_messages_sender_id_idx on public.marketplace_messages(sender_id);
+create index if not exists order_disputes_buyer_id_idx on public.order_disputes(buyer_id);
+create index if not exists order_disputes_seller_id_idx on public.order_disputes(seller_id);
+create index if not exists order_disputes_vendor_id_idx on public.order_disputes(vendor_id);
+create index if not exists order_disputes_opened_by_idx on public.order_disputes(opened_by);
+create index if not exists product_reviews_buyer_id_idx on public.product_reviews(buyer_id);
+create index if not exists product_reviews_vendor_id_idx on public.product_reviews(vendor_id);
+create index if not exists admin_messages_sender_id_idx on public.admin_messages(sender_id);
